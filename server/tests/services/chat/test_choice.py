@@ -256,7 +256,7 @@ async def test_openrouter_and_a_local_server_offer_their_models(database, connec
         ("Ollama", "qwen3:32b"),
     ]
     # The button shows the id's last part.
-    assert rows[0]["short"] == "claude-sonnet-5.5"
+    assert rows[0]["short"] == get_default_model("openrouter").split("/")[-1]
     # Claude 5.x takes Quick and Thorough on OpenRouter; other vendors' models there do not.
     assert rows[0]["effort"] is True and rows[0]["effort_note"] is None
     gpt = next(row for row in rows if row["name"] == "openai/gpt-6.2-sol")

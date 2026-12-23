@@ -229,6 +229,7 @@ def test_every_default_effort_is_one_the_provider_sends():
     # Claude 5.x answers at medium on both routes; other models keep their own default.
     assert default_effort("anthropic", "claude-sonnet-5-5") == "medium"
     assert default_effort("anthropic", "claude-fable-5-2") == "medium"
+    assert default_effort("anthropic", "claude-opus-5-6") == "medium"
     assert default_effort("openrouter", "anthropic/claude-sonnet-5.5") == "medium"
     assert default_effort("anthropic", "claude-opus-4-8") is None
     assert default_effort("openrouter", "openai/gpt-6.1-sol") is None
@@ -241,6 +242,7 @@ def test_the_effort_models_are_the_thinking_generations():
     assert supports_effort("anthropic", "claude-sonnet-5-5") and supports_effort("anthropic", "claude-opus-5-5")
     assert not supports_effort("anthropic", "claude-haiku-4-5")
     assert supports_effort("openai", "gpt-6-sol") and not supports_effort("openai", "gpt-4.1")
+    assert supports_effort("gemini", "gemini-helium")
     assert supports_effort("gemini", "gemini-3.1-pro-preview") and not supports_effort("gemini", "gemini-2.5-pro")
     # On OpenRouter: the Claude 5.x families only. Reasoning is opt-in on
     # Claude 4.x, where an effort would turn thinking on.

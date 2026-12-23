@@ -107,15 +107,15 @@ The curated lists and figures in `llm_defaults.json` and `pricing.json` take the
 |----------|-----------|---------|-----------|----------|------------|
 | **OpenAI** | GPT-6.3 Astra (default `gpt-6.3-astra`), GPT-6.2 Sol/Astra (+ `-pro`), GPT-6.1 Sol/Terra (+ `-pro`), GPT-6 Sol/Luna/Astra (+ `-pro`), GPT-5.6 Sol/Terra/Luna (+ `-pro`), GPT-5.5/5.4 | 1.05M | 128K | effort | omitted for reasoning models |
 | **OpenAI** | GPT-4.1 | ~1.05M | 32K | none | 0-2 |
-| **Anthropic** | Claude Opus 5.5 (default `claude-opus-5-5`), Opus 5, Fable 5.2 / 5.1 / 5, Sonnet 5.5 / 5, Haiku 5.5 | 1M | 128K | adaptive | omitted (`temperature` / `top_p` / `top_k` rejected — `sampling_params_removed`) |
+| **Anthropic** | Claude Opus 5.6 (default `claude-opus-5-6`), Opus 5.5 / 5, Fable 5.2 / 5.1 / 5, Sonnet 5.6 / 5.5 / 5, Haiku 5.5 | 1M | 128K | adaptive | omitted (`temperature` / `top_p` / `top_k` rejected — `sampling_params_removed`) |
 | **Anthropic** | Claude Opus 4.8/4.7 | 1M | 128K | adaptive | omitted (`sampling_params_removed`) |
 | **Anthropic** | Claude Sonnet 4.6 | 1M | 128K | budget | 0-1 |
 | **Anthropic** | Claude Haiku 4.5 | 200K | 64K | budget | 0-1 |
-| **Google** | Gemini 3.8-flash (default), 4-neon/hydrogen/carbon/argon, 3.7/3.6/3.5-flash, 3.5-flash-lite, 3.1-pro-preview/flash-lite, 3-flash-preview, 2.5-pro/flash/flash-lite | 1M | 64K; ~944K (Gemini 4) | budget (`thinking_level` on 3.x when set explicitly; Gemini 4 runs its default thinking until it is verified) | 0-2 |
+| **Google** | Gemini 3.8-flash (default), Helium (`gemini-helium`), 4-neon/hydrogen/carbon/argon, 3.7/3.6/3.5-flash, 3.5-flash-lite, 3.1-pro-preview/flash-lite, 3-flash-preview, 2.5-flash-lite | 1M | 64K; ~944K (Gemini 4) | budget (`thinking_level` on 3.x and Helium when set explicitly; Gemini 4 runs its default thinking until it is verified) | 0-2 |
 | **xAI** | Grok 4.7 (default `grok-4.7`; 500K, the one default below the global list's 1M rule), 4.6, 4.5, 4.3, 4.20/4.20-multi-agent | 500K-2M | 450K-1.8M | model/provider dependent | 0-2 |
 | **DeepSeek** | deepseek-flash (default; V4.1 Flash), deepseek-v4-pro, deepseek-v4-flash (legacy name, served by V4.1 Flash) | 1M | 384K | thinking modes | 0-2 |
 | **Kimi** | kimi-k3.1-pro (default), kimi-k3, kimi-k2.6, kimi-k2.7-code (+ `-highspeed`) | 1M (K3, K3.1 Pro); 256K (K2) | 131K (K3, K3.1 Pro); 32K/96K (K2) | K2.6 default explicitly disabled unless requested; K2.7 Code always on; K3 always reasons | omitted (Moonshot fixes every model's value; any other is a 400) |
-| **Mistral** | mistral-large-4-0 (default; Large 4), mistral-large/medium/small-latest (Large 4 / Medium 3.5 / Small 4), codestral-latest | 1M (Large 4); 256K (the aliases) | 32K-131K | none | 0-1.5 |
+| **Mistral** | mistral-large-4-0 (default; Large 4), mistral-5-flash and mistral-5-nano (public preview), mistral-large/medium/small-latest (Large 4 / Medium 3.5 / Small 4), codestral-latest | 1M (Large 4, Mistral 5); 256K (the aliases) | 32K-131K | none | 0-1.5 |
 | **Groq** | GPT-OSS-120b/20b, Llama 3.x tiers, qwen3.8-27b + minimax-m2.7 (preview) | 131K-196K | 16K-131K | effort (GPT-OSS), format (Qwen3) | 0-2 |
 | **OpenRouter** | 400+ models from multiple providers | varies | varies | varies | 0-2 |
 | **Cerebras** | GPT-OSS-120b (default), qwen-3.8-27b — the only two public-endpoint models | 131K | 40K | none (`thinking_models` empty since zai-glm-4.7 left the public endpoints) | 0-1.5 |
@@ -679,7 +679,7 @@ already sent.
   within a run every step reads the whole previous prompt, which is where
   nearly all of the saving is.
 - **Price:** a write costs 1.25x the input price and a read 0.025x to 0.1x,
-  depending on the model (0.05x on Sonnet 5.5 and Opus 5.5). `pricing.json`
+  depending on the model (0.05x on Sonnet 5.6 / 5.5 and Opus 5.6 / 5.5). `pricing.json`
   prices native Claude models with each row's `cache_write` and `cache_read`,
   and OpenRouter models with the model registry's `input_cache_write` and
   `input_cache_read` ([Pricing Service](pricing_service.md)).
