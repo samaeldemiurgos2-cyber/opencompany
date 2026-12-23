@@ -11,7 +11,8 @@ with keyword arguments, ``fetch_url`` is the hybrid share-URL parser, and
 
 A platform's raw answer is often hundreds of thousands of characters, so a
 large one is saved to the workspace and returned as a file reference plus a
-preview (:mod:`._result`).
+preview (``services/media/saved_json.py``), and ``read_result`` pages through
+the saved file for free.
 
 This module must not import ``tikhub`` at import time — every SDK touch
 lives in :mod:`._sdk`, lazily, so the plugin registers and the credentials
@@ -20,18 +21,20 @@ modal validates even when the SDK is absent.
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Literal, Optional
+import asyncio
+import json
+from typing import Annotated, Any, Dict, List, Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from core.logging import get_logger
+from services.media import SavedJson
 from services.node_output_schemas import register_output_schema
 from services.plugin import ActionNode, NodeContext, NodeUserError, Operation, TaskQueue, coerce_blank_params
 from services.ws_handler_registry import register_option_loader
 
 from .._credentials import TikHubCredential
 from ._docs import endpoint_docs
-from ._result import deliver
 from ._sdk import (
     PLATFORMS,
     call_endpoint,
@@ -44,19 +47,22 @@ from ._sdk import (
 
 logger = get_logger(__name__)
 
+#: Answers over the inline limit, kept under ``<workspace>/tikhub/`` for read_result.
+SAVED = SavedJson(subdir="tikhub", provider="TikHub", tool_name="tikhub_action")
+
 _CALL = {"displayOptions": {"show": {"operation": ["call"]}}}
 _LIST = {"displayOptions": {"show": {"operation": ["list_endpoints"]}}}
 _ENDPOINT = {"displayOptions": {"show": {"operation": ["call", "describe"]}}}
 _PLATFORM = {"displayOptions": {"show": {"operation": ["call", "describe", "list_endpoints"]}}}
 _FETCH_URL = {"displayOptions": {"show": {"operation": ["fetch_url"]}}}
+_READ_RESULT = {"displayOptions": {"show": {"operation": ["read_result"]}}}
 
 _FETCH_URL_ENDPOINT = "hybrid_parsing.video_data"
 _USER_INFO_ENDPOINT = "tikhub_user.get_user_info"
 _USER_USAGE_ENDPOINT = "tikhub_user.get_user_daily_usage"
 
 _DOCS_UNAVAILABLE = (
-    "TikHub's documentation could not be loaded just now, so only the parameter names and types are shown. "
-    "Run describe again shortly."
+    "TikHub's documentation could not be loaded just now, so only the parameter names and types are shown. Run describe again shortly."
 )
 _ROUTE_UNPUBLISHED = (
     "This route is not in TikHub's published API document, so it has probably been retired. "
@@ -65,7 +71,7 @@ _ROUTE_UNPUBLISHED = (
 
 
 class TikHubActionParams(BaseModel):
-    operation: Literal["call", "list_endpoints", "describe", "fetch_url", "account"] = "call"
+    operation: Literal["call", "list_endpoints", "describe", "fetch_url", "account", "read_result"] = "call"
 
     platform: Literal[PLATFORMS] = Field(
         default="all",
@@ -87,7 +93,7 @@ class TikHubActionParams(BaseModel):
     )
     params: Dict[str, Any] = Field(
         default_factory=dict,
-        description="Keyword arguments for the endpoint as a JSON object (describe documents them). Batch POST endpoints take {\"body\": [...]}.",
+        description='Keyword arguments for the endpoint as a JSON object (describe documents them). Batch POST endpoints take {"body": [...]}.',
         json_schema_extra={"editor": "json", "rows": 6, **_CALL},
     )
 
@@ -96,7 +102,13 @@ class TikHubActionParams(BaseModel):
         description="Case-insensitive substring over endpoint id, summary and route.",
         json_schema_extra={"placeholder": "one_video", **_LIST},
     )
-    limit: int = Field(default=100, ge=1, le=2000, json_schema_extra=_LIST)
+    limit: int = Field(
+        default=100,
+        ge=1,
+        le=2000,
+        description="The most endpoints or saved result rows to return.",
+        json_schema_extra={"displayOptions": {"show": {"operation": ["list_endpoints", "read_result"]}}},
+    )
 
     url: str = Field(
         default="",
@@ -109,6 +121,27 @@ class TikHubActionParams(BaseModel):
         json_schema_extra=_FETCH_URL,
     )
 
+    file_path: str = Field(
+        default="",
+        description="The saved answer's workspace-relative file.path, such as tikhub/example.json.",
+        json_schema_extra=_READ_RESULT,
+    )
+    result_path: str = Field(
+        default="",
+        max_length=512,
+        description="Dotted path from the preview, e.g. data.items or pagination_token. Empty selects the root.",
+        json_schema_extra=_READ_RESULT,
+    )
+    fields: List[Annotated[str, Field(min_length=1, max_length=512)]] = Field(
+        default_factory=list,
+        max_length=32,
+        description='Properties to return from each selected object, e.g. ["code", "play_count", "user.username"].',
+        json_schema_extra={"editor": "json", "rows": 3, **_READ_RESULT},
+    )
+    offset: int = Field(
+        default=0, ge=0, description="Start index for saved result rows. Continue at next_offset.", json_schema_extra=_READ_RESULT
+    )
+
     model_config = ConfigDict(extra="ignore")
 
     @model_validator(mode="before")
@@ -117,6 +150,17 @@ class TikHubActionParams(BaseModel):
         # The panel stores "" for cleared fields and renders ``params`` as
         # text; an LLM may also stringify the JSON object.
         return coerce_blank_params(cls, values, object_fields=("params",))
+
+    @field_validator("fields", mode="before")
+    @classmethod
+    def _json_fields(cls, value: Any) -> Any:
+        """The panel, and some models, supply the list as text."""
+        if not isinstance(value, str):
+            return value
+        try:
+            return json.loads(value)
+        except ValueError as exc:
+            raise ValueError(f"fields must be a JSON list of names: {exc}") from exc
 
 
 class TikHubActionOutput(BaseModel):
@@ -136,6 +180,8 @@ class TikHubActionOutput(BaseModel):
     endpoints: Optional[List[Dict[str, Any]]] = None
     count: Optional[int] = None
     total: Optional[int] = None
+    # read_result: where the next page of a saved list starts.
+    next_offset: Optional[int] = None
     # describe
     http_method: Optional[str] = None
     summary: Optional[str] = None
@@ -156,7 +202,7 @@ class TikHubActionNode(ActionNode):
     description = (
         "Scrape TikTok, Douyin, Instagram, YouTube, Twitter/X, Xiaohongshu, Bilibili and more "
         "through TikHub's ~1000-endpoint API — discover endpoints, read their documentation, call any of them, "
-        "parse a share URL, or check the account"
+        "parse a share URL, read a saved result, or check the account"
     )
     component_kind = "square"
     tool_name = "tikhub_action"
@@ -167,13 +213,15 @@ class TikHubActionNode(ActionNode):
         "and a search term finds endpoint ids; (2) operation=describe with endpoint returns TikHub's "
         "documentation for it: what it returns, what each parameter means and accepts, its price; "
         "(3) operation=call with endpoint='<resource>.<method>' and params as a JSON object of keyword "
-        "arguments, e.g. instagram_v2.search_reels {\"keyword\": \"...\"}. operation=fetch_url with url= "
+        'arguments, e.g. instagram_v2.search_reels {"keyword": "..."}. operation=fetch_url with url= '
         "parses a TikTok or Douyin share link. operation=account returns the account balance and daily "
         "usage. A small result comes back whole in data. A large one (most lists and full post objects) "
         "is saved to the workspace as JSON instead: file.path is where, and preview shows its shape with "
-        "real values but only the first element of each list. Read the fields you need from that file "
-        "with a file, shell or code tool; do not call the endpoint again for them. TikHub bills each "
-        "successful call ($0.001 to about $0.01, see describe); list_endpoints and describe are free. "
+        "real values but only the first element of each list. Read the rest with operation=read_result: "
+        "file_path=file.path, a dotted result_path from the preview (e.g. 'data.items'), fields for the "
+        "properties you need, and offset=next_offset for more rows. It is free; do not call the endpoint "
+        "again for data you already have. TikHub bills each successful call ($0.001 to about $0.01, see "
+        "describe); list_endpoints, describe and read_result are free. "
         "Needs a TikHub API key in Credentials → TikHub."
     )
     handles = (
@@ -211,8 +259,7 @@ class TikHubActionNode(ActionNode):
         endpoint = params.endpoint.strip()
         if not endpoint:
             raise NodeUserError(
-                "endpoint is required (e.g. douyin_web.fetch_one_video). "
-                "Use operation=list_endpoints to discover endpoint ids."
+                "endpoint is required (e.g. douyin_web.fetch_one_video). Use operation=list_endpoints to discover endpoint ids."
             )
         info = await resolve_endpoint(endpoint)
         async with make_client(ctx) as client:
@@ -226,7 +273,7 @@ class TikHubActionNode(ActionNode):
             code=result["code"],
             router=result["router"],
             cost_usd=cost,
-            **deliver(ctx, info.endpoint, result["data"]),
+            **SAVED.deliver(ctx, info.endpoint, result["data"]),
         )
 
     @Operation("fetch_url", cost={"service": "tikhub", "action": "fetch_url", "count": 1})
@@ -249,8 +296,14 @@ class TikHubActionNode(ActionNode):
             code=result["code"],
             router=result["router"],
             cost_usd=cost,
-            **deliver(ctx, info.endpoint, result["data"]),
+            **SAVED.deliver(ctx, info.endpoint, result["data"]),
         )
+
+    @Operation("read_result")
+    async def read_result(self, ctx: NodeContext, params: TikHubActionParams) -> Any:
+        # A page of an answer already paid for: no network, no billing.
+        page = await asyncio.to_thread(SAVED.read, ctx, params.file_path, params.result_path, params.fields, params.offset, params.limit)
+        return {"operation": "read_result", **page}
 
     @Operation("list_endpoints")
     async def list_endpoints(self, ctx: NodeContext, params: TikHubActionParams) -> Any:

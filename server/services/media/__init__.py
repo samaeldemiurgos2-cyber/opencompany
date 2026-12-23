@@ -20,6 +20,7 @@ from services.media.limits import (
     TEMPORAL_PAYLOAD_WARN_BYTES,
 )
 from services.media.refs import AudioRef, FileKind, FileRef
+from services.media.saved_json import SavedJson
 from services.media.workspace import (
     AUDIO_SUBDIR,
     MEDIA_SUBDIR,
@@ -44,6 +45,7 @@ __all__ = [
     "MEDIA_MAX_AUDIO_SECONDS",
     "MEDIA_MAX_READ_BYTES",
     "MEDIA_MAX_UPLOAD_BYTES",
+    "SavedJson",
     "TEMPORAL_PAYLOAD_ERROR_BYTES",
     "TEMPORAL_PAYLOAD_WARN_BYTES",
     "coerce_file_param",

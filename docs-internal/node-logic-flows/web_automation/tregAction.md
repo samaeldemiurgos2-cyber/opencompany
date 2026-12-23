@@ -3,7 +3,7 @@
 | Field | Value |
 |------|-------|
 | **Category** | web_automation / api / tool (dual-purpose) |
-| **Backend handler** | [`TregActionNode`](../../../server/nodes/treg/treg_action.py) dispatches operations. [`_service.py`](../../../server/nodes/treg/_service.py) runs the CLI, [`_install.py`](../../../server/nodes/treg/_install.py) installs it, [`_request.py`](../../../server/nodes/treg/_request.py) places parameters, and [`_result.py`](../../../server/nodes/treg/_result.py) handles saved JSON. |
+| **Backend handler** | [`TregActionNode`](../../../server/nodes/treg/treg_action.py) dispatches operations. [`_service.py`](../../../server/nodes/treg/_service.py) runs the CLI, [`_install.py`](../../../server/nodes/treg/_install.py) installs it, [`_request.py`](../../../server/nodes/treg/_request.py) places parameters, and [`services/media/saved_json.py`](../../../server/services/media/saved_json.py) handles saved JSON. |
 | **Tests** | [`server/tests/test_treg_plugin.py`](../../../server/tests/test_treg_plugin.py) |
 | **Skill (if any)** | [`server/skills/web_agent/treg-skill/SKILL.md`](../../../server/skills/web_agent/treg-skill/SKILL.md) |
 | **Dual-purpose tool** | yes - tool name `treg_action` (`usable_as_tool = True`; both canvas handles explicitly kept visible) |

@@ -7,7 +7,8 @@ published documentation for one endpoint), ``fetch_url`` (hybrid parser) and
 ``account``. Everything that touches the SDK lives in
 ``nodes/scraper/tikhub_action/_sdk.py`` and is imported lazily, so the
 plugin registers without the SDK present. A large payload is saved to the
-workspace and returned as a file reference with a preview (``_result.py``).
+workspace and returned as a file reference with a preview
+(``services/media/saved_json.py``), and ``read_result`` pages through it.
 
 The SDK speaks httpx against ``https://api.tikhub.io``, so ``respx`` sees
 every request the node makes; nothing here touches the network. The
@@ -36,7 +37,8 @@ pytestmark = pytest.mark.node_contract
 
 import nodes.scraper.tikhub_action as tikhub_mod  # noqa: E402
 from nodes.scraper._credentials import TikHubCredential  # noqa: E402
-from nodes.scraper.tikhub_action import _docs, _result, _sdk  # noqa: E402
+from nodes.scraper.tikhub_action import _docs, _sdk  # noqa: E402
+from services.media import saved_json  # noqa: E402
 from services.node_registry import get_node_class  # noqa: E402
 from services.plugin.base import NodeUserError  # noqa: E402
 from services.plugin.credential import CREDENTIAL_REGISTRY, ProbeResult  # noqa: E402
@@ -115,7 +117,7 @@ def _ok(data, router="/api/v1/douyin/web/fetch_one_video", params=None):
 
 def _big(rows: int = 12) -> dict:
     """A page of ``rows`` items a little over the inline limit."""
-    caption = "c" * (_result.INLINE_LIMIT_CHARS // 10)
+    caption = "c" * (saved_json.INLINE_LIMIT_CHARS // 10)
     return {"items": [{"id": i, "caption": caption, "gone": None} for i in range(rows)], "cursor": "next-1"}
 
 
@@ -213,6 +215,7 @@ class TestRegistration:
             "describe",
             "fetch_url",
             "account",
+            "read_result",
         }
 
     def test_reserved_field_names_absent(self):
@@ -358,7 +361,7 @@ class TestLargeResults:
 
         ref = payload["file"]
         assert ref["kind"] == "file"
-        assert ref["path"].startswith(f"{_result.RESULT_SUBDIR}/")
+        assert ref["path"].startswith(f"{tikhub_mod.SAVED.subdir}/")
         assert ref["path"].endswith(".json")
         assert ref["mime_type"] == "application/json"
         assert ref["path"] in payload["note"]
@@ -370,13 +373,13 @@ class TestLargeResults:
         # Indented, so tools that work by line can search and page through it.
         assert len(text.splitlines()) > len(data["items"])
 
-        clipped = "c" * _result._PREVIEW_STRING_CHARS + "..."
+        clipped = "c" * saved_json.PREVIEW_STRING_CHARS + "..."
         assert payload["preview"] == {"items": [{"id": 0, "caption": clipped}, "... 11 more"], "cursor": "next-1"}
 
     @respx.mock
     async def test_inline_limit_is_exact(self, harness, tmp_path):
         # A JSON string is its characters plus two quotes.
-        at_limit = "x" * (_result.INLINE_LIMIT_CHARS - 2)
+        at_limit = "x" * (saved_json.INLINE_LIMIT_CHARS - 2)
         respx.get(FETCH_ONE_VIDEO).mock(
             side_effect=[
                 httpx.Response(200, json=_ok(at_limit)),
@@ -388,7 +391,7 @@ class TestLargeResults:
         whole = await _execute(harness, CALL_ONE_VIDEO, context=context)
         assert whole["result"]["data"] == at_limit
         assert "file" not in whole["result"]
-        assert not (tmp_path / _result.RESULT_SUBDIR).exists()
+        assert not (tmp_path / tikhub_mod.SAVED.subdir).exists()
 
         saved = await _execute(harness, CALL_ONE_VIDEO, context=context)
         assert "data" not in saved["result"]
@@ -437,24 +440,56 @@ class TestLargeResults:
         api_usage.assert_awaited_once()
 
 
+class TestReadResult:
+    @respx.mock
+    async def test_every_saved_row_can_be_read_without_another_request(self, harness, tmp_path, api_usage):
+        route = respx.get(FETCH_ONE_VIDEO).mock(return_value=httpx.Response(200, json=_ok(_big())))
+        context = harness.build_context(workspace_dir=str(tmp_path))
+        saved = (await _execute(harness, CALL_ONE_VIDEO, context=context))["result"]
+        assert "operation=read_result" in saved["note"] and saved["file"]["path"] in saved["note"]
+
+        # No key is needed to read what was already paid for.
+        read = {"operation": "read_result", "file_path": saved["file"]["path"], "result_path": "items"}
+        first = (await _execute(harness, {**read, "limit": 5, "fields": ["id"]}, keys={}, context=context))["result"]
+        assert first == {
+            "operation": "read_result", "data": [{"id": i} for i in range(5)], "total": 12, "count": 5, "next_offset": 5,
+        }
+        # The panel, and some models, send the field list as text.
+        rest = (await _execute(harness, {**read, "offset": 5, "fields": '["id"]'}, keys={}, context=context))["result"]
+        assert [row["id"] for row in rest["data"]] == list(range(5, 12)) and "next_offset" not in rest
+        cursor = (await _execute(harness, {**read, "result_path": "cursor"}, keys={}, context=context))["result"]
+        assert cursor["data"] == "next-1"
+
+        assert route.call_count == 1
+        api_usage.assert_awaited_once()
+
+    async def test_only_tikhubs_own_files_are_read(self, harness, tmp_path):
+        (tmp_path / "private.json").write_text("1", encoding="utf-8")
+        context = harness.build_context(workspace_dir=str(tmp_path))
+        for path in ("private.json", "../private.json", "tikhub/../private.json", "treg/a.json", ""):
+            result = await _execute(harness, {"operation": "read_result", "file_path": path}, context=context)
+            harness.assert_envelope(result, success=False)
+            assert result["error_type"] == "NodeUserError" and "file.path returned by TikHub" in result["error"], path
+
+
 class TestPreview:
     def test_a_list_keeps_its_first_element_and_a_count_of_the_rest(self):
-        assert _result.preview_of([{"a": 1}, {"a": 2}, {"a": 3}]) == [{"a": 1}, "... 2 more"]
-        assert _result.preview_of([7]) == [7]
-        assert _result.preview_of([]) == []
+        assert saved_json.preview_of([{"a": 1}, {"a": 2}, {"a": 3}]) == [{"a": 1}, "... 2 more"]
+        assert saved_json.preview_of([7]) == [7]
+        assert saved_json.preview_of([]) == []
 
     def test_empty_values_are_left_out_but_zero_and_false_stay(self):
         value = {"none": None, "blank": "", "list": [], "dict": {}, "zero": 0, "no": False}
-        assert _result.preview_of(value) == {"zero": 0, "no": False}
+        assert saved_json.preview_of(value) == {"zero": 0, "no": False}
 
     def test_long_strings_are_clipped_at_every_depth(self):
-        long = "u" * (_result._PREVIEW_STRING_CHARS + 1)
-        clipped = "u" * _result._PREVIEW_STRING_CHARS + "..."
-        assert _result.preview_of({"a": {"b": [{"url": long}, {"url": long}]}}) == {
+        long = "u" * (saved_json.PREVIEW_STRING_CHARS + 1)
+        clipped = "u" * saved_json.PREVIEW_STRING_CHARS + "..."
+        assert saved_json.preview_of({"a": {"b": [{"url": long}, {"url": long}]}}) == {
             "a": {"b": [{"url": clipped}, "... 1 more"]}
         }
-        exact = "u" * _result._PREVIEW_STRING_CHARS
-        assert _result.preview_of(exact) == exact
+        exact = "u" * saved_json.PREVIEW_STRING_CHARS
+        assert saved_json.preview_of(exact) == exact
 
 
 # ============================================================================

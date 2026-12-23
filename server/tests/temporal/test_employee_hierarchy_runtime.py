@@ -139,8 +139,7 @@ async def review(turn, prepared, task_id, *, feedback=None):
 @pytest.mark.parametrize("hierarchy_graph", ["treg"], indirect=True)
 async def test_hired_chat_assigns_nested_tasks_and_delivers_its_own_review(real_database, hierarchy, tmp_path, monkeypatch):
     from core.container import container
-    from nodes.treg._result import deliver
-    from nodes.treg.treg_action import TregActionNode
+    from nodes.treg.treg_action import SAVED, TregActionNode
     from services.ai import AIService
     from services.workflow import WorkflowService
     from temporalio.testing import ActivityEnvironment
@@ -216,7 +215,7 @@ async def test_hired_chat_assigns_nested_tasks_and_delivers_its_own_review(real_
     # The paid call has already returned. Only the second record contains the
     # evidence the specialist needs, and the workspace preview hides it.
     tool_id = tool["tool_node_id"]
-    saved = deliver(NodeContext(node_id=tool_id, node_type="tregAction", workspace_dir=str(tmp_path / "Maya_1")),
+    saved = SAVED.deliver(NodeContext(node_id=tool_id, node_type="tregAction", workspace_dir=str(tmp_path / "Maya_1")),
                     "sample", {"output": {"reels": [{"views": 0, "caption": "x" * 32000}, {"views": 14}]}})
     assert saved["preview"]["output"]["reels"][1] == "... 1 more"
     args = {"operation": "read_result", "file_path": saved["file"]["path"], "result_path": "output.reels",

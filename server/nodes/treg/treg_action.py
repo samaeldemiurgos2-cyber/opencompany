@@ -40,15 +40,18 @@ from typing import Annotated, Any, Dict, List, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator, model_validator
 
-from services.media import write_media
+from services.media import SavedJson, write_media
+from services.media.saved_json import preview_of, value_at
 from services.plugin import ActionNode, NodeContext, NodeUserError, Operation, TaskQueue, coerce_blank_params
 from services.plugin.approval import ApprovalSpec
 
 from ._credentials import TregCredential
 from ._install import get_installer
 from ._request import build_request, check_tool_id, parameters_of
-from ._result import RESULT_SUBDIR, deliver, preview_of, read_saved_result, value_at
 from ._service import run_treg
+
+#: Answers over the inline limit, kept under ``<workspace>/treg/`` for read_result.
+SAVED = SavedJson(subdir="treg", provider="treg", tool_name="treg_action")
 
 _SEARCH ={"displayOptions": {"show": {"operation": ["search"]}}}
 _TOOL = {"displayOptions": {"show": {"operation": ["describe", "call"]}}}
@@ -335,10 +338,10 @@ def _delivered(ctx: NodeContext, tool_id: str, answer: Any) -> Dict[str, Any]:
             stem=tool_id,
             ext=extension,
             mime_type=content_type,
-            subdir=RESULT_SUBDIR,
+            subdir=SAVED.subdir,
         )
         return {"file": ref.model_dump(mode="json"), "note": f"The answer is a {content_type} file, saved in the workspace at {ref.path}."}
-    return deliver(ctx, tool_id, answer)
+    return SAVED.deliver(ctx, tool_id, answer)
 
 
 class TregActionNode(ActionNode):
@@ -510,7 +513,7 @@ class TregActionNode(ActionNode):
     @Operation("read_result")
     async def read_result(self, ctx: NodeContext, params: TregActionParams) -> Any:
         answer = await asyncio.to_thread(
-            read_saved_result, ctx, params.file_path, params.result_path, params.fields, params.offset, params.limit
+            SAVED.read, ctx, params.file_path, params.result_path, params.fields, params.offset, params.limit
         )
         return {"operation": "read_result", **answer}
 

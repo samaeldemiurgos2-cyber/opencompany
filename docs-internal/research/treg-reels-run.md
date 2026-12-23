@@ -76,7 +76,7 @@ Missing prompt caching affects every one of these, since each step paid full pri
 ### Untrimmed answers stayed in the conversation: about 370,000 tokens
 
 - **Reel size.** With no `fields` list, the search returned each reel with 30 keys, including signed CDN links for the video, the thumbnail and the avatar. That is about 3,400 characters per reel, at roughly 1.6 characters per token.
-- **Which answers stayed.** The treg node saves an answer to the workspace only when it is over 20,000 characters (`INLINE_LIMIT_CHARS` in `server/nodes/treg/_result.py`). Three answers in run 2 were 15,000 to 16,500 characters. They stayed in the conversation at about 9,000 tokens each and were sent again 13 to 14 times.
+- **Which answers stayed.** The treg node saves an answer to the workspace only when it is over 20,000 characters (`INLINE_LIMIT_CHARS`, now in `server/services/media/saved_json.py`). Three answers in run 2 were 15,000 to 16,500 characters. They stayed in the conversation at about 9,000 tokens each and were sent again 13 to 14 times.
 - **The hint the agent ignored.** The provider's answer said to re-run with `fields`, `max_items`, `summary` or `jq`, which trim the answer without changing the price. The agent passed `fields` on one call in run 2 and on every call in run 3.
 
 ### Earlier messages were carried forward: about 355,000 tokens

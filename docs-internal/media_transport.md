@@ -345,17 +345,22 @@ rest of the conversation
 ([agent_context_flow.md](./agent_context_flow.md#transcript-size-capped-results-cleared-old-results)).
 
 `tikhubAction` is the reference. One page of 12 Instagram reels is about
-310,000 characters, so a payload over 20,000 characters is written with
-`write_media(..., ext="json", mime_type="application/json", subdir="tikhub")`
-and the node returns the `FileRef` under `file`, with a `preview` of the
-payload's shape (the first element of each list, long strings clipped)
-in place of the payload
-([tikhub_service.md](./tikhub_service.md#large-results---_resultpy)). The
-file is indented so tools that work by line can search and page through
-it. Use the same shape for any node whose answers are routinely larger
-than a model can use. `tregAction` keeps its own copy of the helpers and
-saves under `treg/`; it also saves a binary answer as a file with its
-media type's extension
+310,000 characters, so a payload over 20,000 characters is written as
+indented JSON through `write_media` and the node returns the `FileRef`
+under `file`, with a `preview` of the payload's shape (the first element
+of each list, long strings clipped) in place of the payload
+([tikhub_service.md](./tikhub_service.md#large-results)). The agent then
+reads the rows and fields it needs with the node's own `read_result`,
+because an agent may have no file or shell tool.
+
+Both halves are
+[`services/media/saved_json.py`](../server/services/media/saved_json.py):
+a node declares one `SavedJson(subdir, provider, tool_name)`, returns
+`SAVED.deliver(ctx, stem, data)` and runs `SAVED.read(...)` for its
+`read_result` operation, which reads only that node's folder. Use it for
+any node whose JSON answers are routinely larger than a model can use.
+`tregAction` saves under `treg/` the same way; it also saves a binary
+answer as a file with its media type's extension
 ([treg_service.md](./treg_service.md#results)).
 
 ---

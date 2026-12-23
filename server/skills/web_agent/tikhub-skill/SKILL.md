@@ -4,7 +4,7 @@ description: Scrape TikTok, Douyin, Instagram, YouTube, Twitter/X, Xiaohongshu, 
 allowed-tools: "tikhub_action"
 metadata:
   author: opencompany
-  version: "2.0"
+  version: "2.1"
   category: web
 
 ---
@@ -26,7 +26,7 @@ Two facts shape how you use it:
   310,000 characters, and a question about views and dates needs a few
   hundred of them. So a large result is saved to a file in your workspace
   and you get a preview; you then read only the fields you need from the
-  file (see "Large results").
+  file with `read_result` (see "Large results").
 - **Every successful call is billed.** Find the right endpoint and
   parameters before calling, and never repeat a call to see data you
   already have on file.
@@ -39,6 +39,7 @@ Two facts shape how you use it:
 | `describe` | TikHub's documentation for one endpoint: what it returns, what each parameter means and accepts, its price | `endpoint` | no |
 | `call` | Invoke one endpoint | `endpoint`, `params` (JSON object of keyword arguments) | yes |
 | `fetch_url` | Parse a TikTok or Douyin share URL | `url`, `minimal` | yes |
+| `read_result` | Read the rows and fields you need from a saved result | `file_path`, `result_path`, `fields`, `offset`, `limit` | no |
 | `account` | Balance and today's usage for the stored key | - | no |
 
 ## Find, describe, call
@@ -145,9 +146,32 @@ followed by `"... N more"`, empty values are left out and strings are
 clipped at 80 characters. **It is not the result.** The other elements are
 in the file, and paths in the preview are the paths in the file.
 
-Read the fields you need from `file.path` with one `shell_execute` call.
-Commands run in the workspace, so the path works as it is. The form that
-works in every shell is one `python` command:
+Read the rest with `read_result` on this same tool. Take the list's path
+and the field names from `preview`:
+
+```json
+{ "operation": "read_result", "file_path": "tikhub/instagram-v2-search-reels-7_tikhub-3f9a1c.json", "result_path": "data.items", "fields": ["code", "taken_at", "play_count", "like_count", "user.username", "caption.text"] }
+```
+
+It answers with `data` (one object per row, holding only those fields),
+`total`, `count` and, while rows remain, `next_offset`:
+
+- Pass `next_offset` back as `offset` until none is returned, so no row is
+  skipped. A page holds up to `limit` rows (100 by default) and 20,000
+  characters, whichever comes first.
+- A field may be a dotted path (`user.username`). A row without it leaves
+  it out.
+- Without `fields` you get whole rows, which are usually too large. "The
+  selected value is too large" means: name fewer fields, or point
+  `result_path` at one row (`data.items.3`).
+- A single value reads the same way:
+  `{ "operation": "read_result", "file_path": "...", "result_path": "pagination_token" }`.
+- `next_offset` pages the saved file and is free. `pagination_token` and
+  the like ask TikHub for the next page and are billed.
+
+To filter, sort or add up hundreds of rows, an agent that also has
+`shell_execute` can do it in one command. Commands run in the workspace,
+so the path works as it is:
 
 ```
 python -c "import json; d=json.load(open('tikhub/instagram-v2-search-reels-7_tikhub-3f9a1c.json', encoding='utf-8')); print(json.dumps([{'code': i.get('code'), 'taken_at': i.get('taken_at'), 'plays': i.get('play_count'), 'likes': i.get('like_count'), 'user': (i.get('user') or {}).get('username'), 'verified': (i.get('user') or {}).get('is_verified')} for i in d['data']['items']]))"
@@ -161,24 +185,7 @@ open tikhub/instagram-v2-search-reels-7_tikhub-3f9a1c.json | get data.items | wh
 ```
 
 Both return every item with only the chosen fields, about 100 characters
-an item. Take the field names and the list's path from `preview`, and keep
-a list comprehension or `each` over the whole list so no item is skipped.
-
-Without a shell tool:
-
-- `fs_search` in `grep` mode finds one field at a time. It matches a plain
-  substring per line and the file has one key per line, so
-  `{ "mode": "grep", "path": "<file.path>", "pattern": "\"play_count\":" }`
-  returns every value in file order. Keys that also occur in nested
-  objects match too.
-- `file_read` with `offset` and `limit` pages through the file by line,
-  which suits reading one item in full.
-- `sandboxed_python` with the `workspace_read` capability reads the file at
-  `/workspace/<file.path>`.
-
-If you have none of these, answer from `preview`, say that it covers only
-the first item of each list, and ask the user to connect a shell or file
-tool to this agent.
+an item.
 
 Rules that follow from the file:
 
@@ -362,9 +369,9 @@ points: `bilibili_web.fetch_one_video` (`bv_id`),
 ## Pagination
 
 One call returns one page. `describe` names the cursor parameter and where
-the next value is returned; read that value from `data`, or from the saved
-file when the page was large, and pass it back unchanged with the same
-other parameters.
+the next value is returned; read that value from `data`, or with
+`read_result` when the page was saved, and pass it back unchanged with the
+same other parameters.
 
 | Family | Request param | Usually stop when |
 |---|---|---|
@@ -387,7 +394,7 @@ and stop at a page count the task justifies. Each page is one charge.
   the price where TikHub documents one. Requests that fail are not billed.
 - `cost_usd` on a result is OpenCompany's flat estimate ($0.001), not
   TikHub's price for that endpoint. `account` reports the real balance.
-- `list_endpoints` and `describe` never spend anything.
+- `list_endpoints`, `describe` and `read_result` never spend anything.
 - 10 requests per second per endpoint. Past that TikHub answers 429; the
   tool retries with backoff and reports `retry_after` when TikHub sends it.
 - A request can take up to a minute on a slow platform. Do not send the
@@ -454,7 +461,7 @@ listing that teammate's tools and skills, and assigns work through
    one-line summary does not say what the endpoint returns or which values
    a parameter accepts.
 2. **Read fields from the saved file.** `preview` shows one item; the file
-   has them all. One command returns the fields you need for every item.
+   has them all, and `read_result` returns the fields you need for free.
 3. **Never repeat a paid call for data you have.** Not to see more of a
    saved result, and not because an earlier result scrolled out of view:
    the file is still in the workspace.

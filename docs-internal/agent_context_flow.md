@@ -328,7 +328,7 @@ grew a saved row past the 1 MB seed cap and every later firing failed).
   results at the cap are enough to start it. A tool whose answers are
   routinely that large should save them and return a reference with a
   preview, as `tikhubAction` does
-  ([tikhub_service.md](./tikhub_service.md#large-results---_resultpy)).
+  ([tikhub_service.md](./tikhub_service.md#large-results)).
 
 ## Compaction: one system prompt, summary as a user message
 

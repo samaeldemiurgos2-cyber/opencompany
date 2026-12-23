@@ -622,10 +622,11 @@ Full reference: [docs-internal/plugin_system.md → "Self-contained plugin folde
   hundreds of kilobytes of JSON takes the same paths, and as an agent's
   tool it is cut to the first `TOOL_RESULT_MAX_CHARS` characters: the
   model sees the first few items of a page, and a few such results clear
-  every earlier one, the loaded skill included. Save the payload with
-  `services.media.write_media` and return the `FileRef` with a preview of
-  its shape. [`scraper/tikhub_action/_result.py`](./scraper/tikhub_action/_result.py)
-  (`deliver` / `preview_of`) is the reference.
+  every earlier one, the loaded skill included. Declare one
+  `services.media.SavedJson` ([`saved_json.py`](./../services/media/saved_json.py)):
+  `deliver` saves a large payload and returns the `FileRef` with a preview
+  of its shape, and `read`, run by a `read_result` operation, returns the
+  rows and fields the agent asks for. `tikhubAction` and `tregAction` use it.
 - **A new operation on an existing node has homes outside its folder.**
   When the node is listed with per-value classes in
   [`services/approvals/classes.py`](./../services/approvals/classes.py),

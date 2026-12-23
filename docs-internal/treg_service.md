@@ -40,7 +40,6 @@ server/nodes/treg/
 │                      # verified_account (treg whoami)
 ├── _handlers.py       # treg_login / treg_status / treg_logout (the sign-in relay), shutdown hook
 ├── _request.py        # check_tool_id, parameters_of, build_request: parameter placement (pure)
-├── _result.py         # deliver / preview_of: large answers to <workspace>/treg/
 ├── treg_action.py     # TregActionParams / TregActionOutput / TregActionNode
 ├── icon.svg           # node mark
 ├── treg.svg           # credential icon -> /api/schemas/credentials/treg/icon
@@ -48,8 +47,10 @@ server/nodes/treg/
 ```
 
 `_install.py` is an adapted copy of the Browser plugin's
-`_install_bu.py`, and `_result.py` of TikHub's `_result.py`: a plugin does
-not import another plugin's folder.
+`_install_bu.py`: a plugin does not import another plugin's folder. Large
+answers go through the helper it shares with TikHub,
+[`services/media/saved_json.py`](../server/services/media/saved_json.py)
+(`SAVED` in `treg_action.py` names the folder and the tool).
 
 Outside the folder: `credential_providers.json` (`treg`, below),
 `node_allowlist.json`, `employee_apps.json`, `visuals.json`
@@ -269,7 +270,7 @@ treg's or the provider's words.
   is written to `<workspace>/treg/` with its media type's extension and
   returned as `file` with a `note`.
 - JSON over 20,000 characters is written there indented and returned as
-  `file`, `preview` and `note` ([`_result.py`](../server/nodes/treg/_result.py),
+  `file`, `preview` and `note` ([`saved_json.py`](../server/services/media/saved_json.py),
   the rule in [Media Transport](./media_transport.md#large-data-results-are-files-too)).
 - Anything else is returned whole as `data`.
 

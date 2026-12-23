@@ -26,12 +26,12 @@ endpoint's documentation is read from TikHub's live OpenAPI document.
 | | |
 |---|---|
 | Node type | `tikhubAction` (palette group `scraper`, dual-purpose AI tool `tikhub_action`; visible in normal mode) |
-| Operations | `call` / `list_endpoints` / `describe` / `fetch_url` / `account` |
+| Operations | `call` / `list_endpoints` / `describe` / `fetch_url` / `account` / `read_result` |
 | SDK pin | `tikhub>=2.2.0,<3` in `server/pyproject.toml` (resources regenerate between minors; `<3` caps the surface; the floor is 2.2.0 because 271 of 2.1.2's routes answer 404 on the live API) |
 | Auth / probe | `TikHubCredential(ApiKeyCredential)` - bearer key; declarative httpx probe against `GET /api/v1/tikhub/user/get_user_info` (never `/health/check`, which is unauthenticated) |
 | Task queue | `TaskQueue.REST_API` |
-| Output | `_shape(operation, **fields)` - `{operation, endpoint, path, data, code, router, cost_usd}` for calls, where a payload over 20,000 characters is saved to the workspace and `data` is replaced by `file` (a `FileRef`), `preview` and `note` (see "Large results"); `{operation, platform, count, total, endpoints[]}` for listing; one listing entry plus `description` for describe; `{operation, account, usage}` for account. `None` fields dropped, `{}` / `[]` kept (an empty answer from TikHub is real) |
-| Cost | OpenCompany records a flat `$0.001` per successful request (`pricing.json: api.tikhub`) through `track_tikhub_usage` into `api_usage_metrics`. It is a floor, not TikHub's figure: TikHub prices each endpoint (`instagram_v2` $0.002, `instagram_v3` $0.008). `list_endpoints` and `describe` record nothing, `account` records `0.0` |
+| Output | `_shape(operation, **fields)` - `{operation, endpoint, path, data, code, router, cost_usd}` for calls, where a payload over 20,000 characters is saved to the workspace and `data` is replaced by `file` (a `FileRef`), `preview` and `note` (see "Large results"); `{operation, platform, count, total, endpoints[]}` for listing; one listing entry plus `description` for describe; `{operation, account, usage}` for account; `{operation, data, total, count, next_offset}` for a page of a saved result. `None` fields dropped, `{}` / `[]` kept (an empty answer from TikHub is real) |
+| Cost | OpenCompany records a flat `$0.001` per successful request (`pricing.json: api.tikhub`) through `track_tikhub_usage` into `api_usage_metrics`. It is a floor, not TikHub's figure: TikHub prices each endpoint (`instagram_v2` $0.002, `instagram_v3` $0.008). `list_endpoints`, `describe` and `read_result` record nothing, `account` records `0.0` |
 | Tests | [`server/tests/nodes/test_tikhub.py`](../server/tests/nodes/test_tikhub.py) (`pytestmark = node_contract`; `pytest --collect-only -q` for the live count) |
 | Paired skill | [`server/skills/web_agent/tikhub-skill/SKILL.md`](../server/skills/web_agent/tikhub-skill/SKILL.md) |
 | Node card | [`docs-internal/node-logic-flows/web_automation/tikhubAction.md`](./node-logic-flows/web_automation/tikhubAction.md) |
@@ -44,7 +44,7 @@ server/nodes/scraper/
 ├── tikhub.svg                   # Credential brand icon -> /api/schemas/credentials/tikhub/icon
 └── tikhub_action/
     ├── __init__.py              # TikHubActionParams / TikHubActionOutput / TikHubActionNode
-    │                            # (5 @Operations), _shape, register_option_loader("tikhubEndpoints"),
+    │                            # (6 @Operations), SAVED, _shape, register_option_loader("tikhubEndpoints"),
     │                            # register_output_schema. Must NOT import `tikhub` at module import.
     ├── _sdk.py                  # Everything that touches `tikhub`, lazily inside functions:
     │                            # make_client, EndpointInfo/ParamInfo, endpoint_index (cached),
@@ -55,9 +55,6 @@ server/nodes/scraper/
     ├── _docs.py                 # endpoint_docs(): TikHub's OpenAPI document, fetched once per
     │                            # process, reduced to each route's English description and its
     │                            # query parameters' description / default / enum. Feeds `describe`.
-    ├── _result.py               # deliver(): a payload over INLINE_LIMIT_CHARS is written to
-    │                            # <workspace>/tikhub/ through write_media and returned as a
-    │                            # FileRef + preview_of(data) + note; smaller ones return as `data`.
     ├── meta.json                # {"color": "#ff79c6"} (scraper group colour, matches apify_actor)
     └── icon.svg                 # Node brand mark
 ```
@@ -75,8 +72,8 @@ modules are skipped by the underscore rule.
 Three more places name the node's operations and must follow when one is
 added:
 
-- `server/services/approvals/classes.py`: `list_endpoints`, `describe` and
-  `account` are `read` and never ask; `fetch_url` and `call` are `send`.
+- `server/services/approvals/classes.py`: `list_endpoints`, `describe`,
+  `account` and `read_result` are `read` and never ask; `fetch_url` and `call` are `send`.
   An unlisted value counts as `send`, and
   `tests/services/approvals/test_classes.py` fails until the new one is
   listed.
@@ -138,14 +135,14 @@ never to a boot failure or a missing node.
 6. `track_tikhub_usage(ctx, "call", info.path)` after success only, and
    before the payload is saved: the request is already billed.
 7. `_shape("call", endpoint=..., path=..., code=..., router=..., cost_usd=...,
-   **deliver(ctx, info.endpoint, data))` - see "Large results".
+   **SAVED.deliver(ctx, info.endpoint, data))` - see "Large results".
 
 `fetch_url` is the same path hard-wired to
 `hybrid_parsing.video_data(url=..., minimal=...)`. `account` calls
 `tikhub_user.get_user_info()` + `tikhub_user.get_user_daily_usage()` and
 returns them as `account` / `usage`, tracked at zero cost.
 
-### Large results - `_result.py`
+### Large results
 
 TikHub returns each platform's raw objects. One page of 12 Instagram
 reels measured about 310,000 characters, 28,000 a reel across 137
@@ -156,7 +153,10 @@ earlier tool result, the loaded skill included, out of the conversation
 ([errors.md](./errors.md) entry 28). The agent then repeated paid calls
 and went looking for the API key in the shell.
 
-`deliver(ctx, endpoint, data)` measures the compact JSON of the payload:
+`SAVED` is the node's `SavedJson` ([`services/media/saved_json.py`](../server/services/media/saved_json.py),
+which the treg node uses too, each with its own folder).
+`SAVED.deliver(ctx, endpoint, data)` measures the compact JSON of the
+payload:
 
 - Up to `INLINE_LIMIT_CHARS` (20,000): returned as `data`, as before.
 - Longer: written indented to `<workspace>/tikhub/<endpoint-slug>-<node8>-<rand6>.json`
@@ -172,13 +172,17 @@ that work by line can search and page through it. The rule applies to a
 canvas run too: a downstream node receives the `FileRef`, like any other
 large artifact ([Media Transport](./media_transport.md)).
 
-An agent reads fields from the file with a tool that runs a command in
-the workspace. Verified against the saved shape: one `python -c` command
-through `shell_execute` (works under Nushell and the host shell), and
-Nushell's `open <file> | get <list path> | each {...} | to json -r`.
-`fs_search` (plain substring per line) and `file_read` (line paging) can
-read it but cannot project fields; `python_code` and `javascript_code`
-cannot open files at all. The skill carries the commands.
+An agent reads the file with the node's own `read_result`:
+`SAVED.read(ctx, file_path, result_path, fields, offset, limit)` returns
+the value at a dotted path, a list as one page of at most `limit` rows
+and 20,000 characters, each row cut to the named `fields`, with `total`,
+`count` and, while rows remain, `next_offset`. It takes only a file in
+`<workspace>/tikhub/`, makes no request, needs no key and books no usage,
+so an agent with no file or shell tool, which is how a hired employee's
+specialist is built, still reads every row. For filtering or adding up
+hundreds of rows, a `python -c` command or Nushell's
+`open <file> | get <list path> | each {...} | to json -r` through
+`shell_execute` works on the same file; the skill carries both.
 
 A context without a workspace makes `write_media` raise `NodeUserError`
 ("No workspace is available ..."); usage is already recorded by then.
@@ -358,7 +362,7 @@ workflow_id=..., endpoint=<REST path>)` in the usage package
 (`server/services/usage/recording.py`), which prices the request, writes the
 `api_usage_metrics` row and never raises (a metrics failure never fails a
 paid call that already succeeded). Called **only after a
-successful call**, never for `list_endpoints` or `describe`, never after a 4xx/5xx
+successful call**, never for `list_endpoints`, `describe` or `read_result`, never after a 4xx/5xx
 (TikHub does not bill those either). Returns the recorder's cost for the
 `cost_usd` output key. The `cost=` metadata on each `@Operation` does
 nothing: no framework code reads it. The tracker does the work, and it has
@@ -432,6 +436,9 @@ two GETs. `list_endpoints` filters by platform + search and reports
 the file holds exactly the payload, and the output carries `file`,
 `preview` and `note` with no `data`; the limit is exact; each large
 result gets its own file; usage is recorded before the save.
+`read_result` pages through that file with the chosen fields, without a
+key, a request or a second usage row, and refuses any path outside
+`tikhub/`.
 `preview_of` keeps one element per list with a count, drops empties but
 not `0` / `False`, and clips long strings. A 400 carries TikHub's
 English message with no raw body and does not say the arguments were
@@ -506,12 +513,6 @@ while `instagram_v2.search_reels` was still empty:
 - **400 ambiguity.** TikHub answers 400 for a bad parameter and for an
   upstream failure with one generic message; the node cannot tell which
   and says so.
-- **Reading a saved result needs a command tool.** Field projection
-  works through `shell_execute`; `sandboxed_python` with
-  `workspace_read` is documented to read workspace files but was not
-  exercised for this. An agent with only `fs_search` / `file_read` can
-  page and grep but not project, and one with no file tool has only the
-  preview.
 - **Saved results accumulate** under `<workspace>/tikhub/`; nothing
   removes them.
 - **Documentation depends on the network.** `describe` needs

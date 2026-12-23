@@ -4005,7 +4005,8 @@
         "call",
         "describe",
         "fetch_url",
-        "list_endpoints"
+        "list_endpoints",
+        "read_result"
       ],
       "source": "server/nodes/scraper/tikhub_action/__init__.py",
       "card": "docs-internal/node-logic-flows/web_automation/tikhubAction.md"

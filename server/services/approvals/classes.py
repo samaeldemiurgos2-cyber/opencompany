@@ -418,7 +418,7 @@ CLASSES_WHEN: Dict[str, Tuple[str, Dict[str, str]]] = {
     ),
     "tikhubAction": (
         "operation",
-        {"list_endpoints": READ, "describe": READ, "account": READ, "fetch_url": SEND, "call": SEND},
+        {"list_endpoints": READ, "describe": READ, "account": READ, "read_result": READ, "fetch_url": SEND, "call": SEND},
     ),
     "tregAction": ("operation", {"search": READ, "describe": READ, "balance": READ, "read_result": READ, "call": MONEY}),
     "twitterSend": (

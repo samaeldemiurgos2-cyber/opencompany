@@ -3,7 +3,7 @@
 | Field | Value |
 |------|-------|
 | **Category** | web_automation / scraper / tool (dual-purpose) |
-| **Backend handler** | [`server/nodes/scraper/tikhub_action/__init__.py::TikHubActionNode`](../../../server/nodes/scraper/tikhub_action/__init__.py) - dispatch via `BaseNode.execute()` -> `@Operation("call" / "list_endpoints" / "describe" / "fetch_url" / "account")`; SDK glue in [`_sdk.py`](../../../server/nodes/scraper/tikhub_action/_sdk.py), TikHub's documentation in [`_docs.py`](../../../server/nodes/scraper/tikhub_action/_docs.py), large-result delivery in [`_result.py`](../../../server/nodes/scraper/tikhub_action/_result.py) |
+| **Backend handler** | [`server/nodes/scraper/tikhub_action/__init__.py::TikHubActionNode`](../../../server/nodes/scraper/tikhub_action/__init__.py) - dispatch via `BaseNode.execute()` -> `@Operation("call" / "list_endpoints" / "describe" / "fetch_url" / "account" / "read_result")`; SDK glue in [`_sdk.py`](../../../server/nodes/scraper/tikhub_action/_sdk.py), TikHub's documentation in [`_docs.py`](../../../server/nodes/scraper/tikhub_action/_docs.py), saved results in [`services/media/saved_json.py`](../../../server/services/media/saved_json.py) |
 | **Tests** | [`server/tests/nodes/test_tikhub.py`](../../../server/tests/nodes/test_tikhub.py) |
 | **Skill (if any)** | [`server/skills/web_agent/tikhub-skill/SKILL.md`](../../../server/skills/web_agent/tikhub-skill/SKILL.md) |
 | **Dual-purpose tool** | yes - tool name `tikhub_action` (`usable_as_tool = True`; both canvas handles explicitly kept visible) |
@@ -20,7 +20,8 @@ ids and their typed parameters without spending a request, `describe`
 for TikHub's own documentation of one endpoint, `fetch_url` for the
 share-URL hybrid parser, and `account` for balance / daily usage. A
 payload over 20,000 characters is saved to the workspace and returned as
-a file reference with a preview. Used both as a workflow node and as an
+a file reference with a preview, and `read_result` pages through it for
+free. Used both as a workflow node and as an
 AI-agent tool; the agent runs the find, describe, call loop documented in
 the skill.
 
@@ -39,14 +40,18 @@ both become a dict.)
 
 | Name | Type | Default | Required | displayOptions.show | Description |
 |------|------|---------|----------|---------------------|-------------|
-| `operation` | options | `call` | no | - | `call` / `list_endpoints` / `describe` / `fetch_url` / `account` |
+| `operation` | options | `call` | no | - | `call` / `list_endpoints` / `describe` / `fetch_url` / `account` / `read_result` |
 | `platform` | options (`PLATFORMS` Literal) | `all` | no | `operation` in [`call`, `describe`, `list_endpoints`] | Drives the endpoint dropdown and the listing filter (`all`, `tiktok`, `douyin`, `instagram`, `youtube`, `twitter`, `xiaohongshu`, `bilibili`, `kuaishou`, `weibo`, `reddit`, `threads`, `linkedin`, `telegram`, `zhihu`, `toutiao`, `xigua`, `wechat`, `lemon8`, `pipixia`, `hybrid`, `tikhub`) |
 | `endpoint` | string (dynamic options: `loadOptionsMethod: "tikhubEndpoints"`, depends on `platform`) | `""` | yes for `call` and `describe` | `operation` in [`call`, `describe`] | `resource.method` id, `resource/method`, or a `/api/v1/...` path. Plain `str` (not a Literal) so the LLM can pass any id |
 | `params` | object (JSON editor) | `{}` | no | `operation` = `call` | SDK keyword arguments for the endpoint; POST batch endpoints take `{"body": [...]}` |
 | `search` | string | `""` | no | `operation` = `list_endpoints` | Substring filter over endpoint id / summary / path |
-| `limit` | int (`ge=1, le=2000`) | `100` | no | `operation` = `list_endpoints` | Max endpoints returned |
+| `limit` | int (`ge=1, le=2000`) | `100` | no | `operation` in [`list_endpoints`, `read_result`] | Max endpoints or saved rows returned |
 | `url` | string | `""` | yes for `fetch_url` | `operation` = `fetch_url` | Share URL (TikTok / Douyin, incl. short links) |
 | `minimal` | boolean | `false` | no | `operation` = `fetch_url` | Forwarded as `hybrid_parsing.video_data(minimal=...)` |
+| `file_path` | string | `""` | yes for `read_result` | `operation` = `read_result` | `file.path` of a saved result, such as `tikhub/example.json` |
+| `result_path` | string (max 512) | `""` | no | `operation` = `read_result` | Dotted path inside the JSON, such as `data.items`; empty reads the root |
+| `fields` | array of strings (max 32; JSON editor) | `[]` | no | `operation` = `read_result` | Properties returned from each row; dotted paths allowed |
+| `offset` | int (`ge=0`) | `0` | no | `operation` = `read_result` | First row to return; pass the last `next_offset` |
 
 Field names `model`, `api_key`, `parameters` and `action` are deliberately
 avoided (name-based magic in `ParameterRenderer.tsx`).
@@ -71,7 +76,7 @@ real data):
   endpoint: string;          // resolved resource.method id
   path: string | null;       // REST path from the SDK docstring (null if not introspectable)
   url?: string;              // fetch_url only
-  // Exactly one of the next two shapes (see _result.deliver):
+  // Exactly one of the next two shapes (see SavedJson.deliver):
   data?: unknown;            // TikHub's `data` field whole, when its JSON is <= 20,000 characters
   file?: FileRef;            // otherwise: the payload saved as indented JSON under tikhub/ in the workspace
   preview?: unknown;         // ...its shape with real values: first element of each list + "... N more",
@@ -104,6 +109,14 @@ real data):
     http_method: string | null; path: string | null; summary: string;
     params: Array<{ name: string; type: string; required: boolean }>;
   }>;
+}
+
+// operation = "read_result"
+{
+  operation: 'read_result';
+  data: unknown;             // the value at result_path; a list as one page of rows cut to `fields`
+  total?: number; count?: number;   // lists only
+  next_offset?: number;      // lists only, while rows remain
 }
 
 // operation = "account"
@@ -147,6 +160,11 @@ flowchart TD
   C8 --> C9{deliver: JSON of data <= INLINE_LIMIT_CHARS?}
   C9 -- yes --> C10[_shape call: endpoint, path, data, code, router, cost_usd]
   C9 -- no --> C11[write_media -> workspace tikhub/*.json<br/>_shape call: file FileRef, preview, note, code, router, cost_usd]
+
+  B -- read_result --> R1{file under tikhub/ in this workspace?}
+  R1 -- no --> Eres[NodeUserError: use the file.path returned by TikHub]
+  R1 -- yes --> R2[SavedJson.read: value at result_path, rows cut to fields,<br/>page of limit rows and 20,000 characters]
+  R2 --> R3[data, total, count, next_offset - no request, no billing]
 
   B -- describe --> D1[resolve_endpoint - same resolution as call]
   D1 --> D2[endpoint_docs - TikHub's OpenAPI document, fetched once per process]
@@ -197,10 +215,9 @@ flowchart TD
   saved and returned as `file` + `preview` + `note`. Same rule on the
   canvas and as a tool.
 - **Approval class** (`services/approvals/classes.py`, for a generation
-  that waits for the owner): `list_endpoints`, `describe` and `account`
-  are `read` and never ask; `call` and `fetch_url` are `send`. A
-  broken-off `list_endpoints`, `describe`, `fetch_url` or `account` may
-  run again (`repeats.py`); a `call` may not, because its effect depends
+  that waits for the owner): `list_endpoints`, `describe`, `account` and
+  `read_result` are `read` and never ask; `call` and `fetch_url` are
+  `send`. A broken-off one of any of these but `call` may run again (`repeats.py`); a `call` may not, because its effect depends
   on the endpoint.
 - **Fallbacks**: `path` is `None` when neither the docstring nor the
   source carries the route literal (endpoint still callable by id).
@@ -210,7 +227,7 @@ flowchart TD
 - **Database writes**: one `api_usage_metrics` row per successful `call` /
   `fetch_url` (`service="tikhub"`, `operation` from `operation_map`,
   `endpoint=<REST path>`, `resource_count=1`, `cost=0.001`) and per
-  `account` (`cost=0.0`); none for `list_endpoints` or `describe`; none
+  `account` (`cost=0.0`); none for `list_endpoints`, `describe` or `read_result`; none
   after a 4xx / 5xx. Written by `track_tikhub_usage` in a `try/except` - a metrics
   failure logs a WARN and never fails the call.
 - **Broadcasts**: per-node status via `BaseNode.execute`
@@ -226,8 +243,8 @@ flowchart TD
   `GET https://api.tikhub.io/openapi.json` per process.
 - **File I/O**: a `call` / `fetch_url` payload over 20,000 characters is
   written to `<workspace>/tikhub/<endpoint-slug>-<node8>-<rand6>.json`
-  through `services.media.write_media` (contained, atomic). Nothing
-  removes these files.
+  through `services.media.write_media` (contained, atomic), and
+  `read_result` reads from that folder only. Nothing removes these files.
 - **Subprocess**: none.
 
 ## External Dependencies
@@ -237,7 +254,7 @@ flowchart TD
   stored in `EncryptedAPIKey`. Modal probe: `GET /api/v1/tikhub/user/get_user_info`.
 - **Services**: `services.usage.record_api_usage` (priced by `PricingService`
   from `api.tikhub` + `operation_map.tikhub` in `pricing.json`), option-loader
-  registry (`tikhubEndpoints`), `services.media.write_media` (saved
+  registry (`tikhubEndpoints`), `services.media.SavedJson` (saved
   results).
 - **Python packages**: `tikhub>=2.2.0,<3` (imported lazily inside `_sdk.py`
   functions only; brings `httpx`, `pydantic`, `anyio`, `typer`,
@@ -251,10 +268,10 @@ flowchart TD
 - **First use pays introspection**: `endpoint_index()` reflects the
   SDK's 1,000-odd methods (~100-300 ms) once per process, behind an
   `asyncio.Lock`.
-- **Large results need a reader**: `preview` shows one element per
-  list. The rest is in the saved file, which an agent reads with a tool
-  that runs a command in the workspace (`shell_execute`); `fs_search`
-  and `file_read` can grep and page it but not project fields.
+- **`preview` is not the result**: it shows one element per list. The
+  rest is in the saved file, which `read_result` reads for free. A single
+  row over 20,000 characters is refused with the advice to name fewer
+  `fields` or a narrower `result_path`.
 - **A large result with no workspace fails** with `write_media`'s
   `NodeUserError` after the request was billed and recorded.
 - **`platform: all` yields no dropdown options** by design; the LLM path

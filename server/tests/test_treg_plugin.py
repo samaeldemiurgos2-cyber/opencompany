@@ -986,11 +986,12 @@ async def test_a_later_tool_turn_can_read_every_saved_row_without_another_call(n
 
 
 async def test_saved_result_pages_stay_bounded_and_do_not_skip_large_rows(tmp_path):
-    from nodes.treg._result import INLINE_LIMIT_CHARS, deliver
+    from nodes.treg.treg_action import SAVED
+    from services.media.saved_json import INLINE_LIMIT_CHARS
 
     rows = [{"id": i, "text": "x" * (INLINE_LIMIT_CHARS // 2)} for i in range(2)]
     rows.append({"id": 2, "text": "x" * (INLINE_LIMIT_CHARS + 1)})
-    path = deliver(_node_ctx(tmp_path), "provider", rows)["file"]["path"]
+    path = SAVED.deliver(_node_ctx(tmp_path), "provider", rows)["file"]["path"]
     args = {"operation": "read_result", "file_path": path}
     node = TregActionNode()
     for offset in range(2):
@@ -1006,10 +1007,10 @@ async def test_saved_result_pages_stay_bounded_and_do_not_skip_large_rows(tmp_pa
 
 
 async def test_saved_result_paths_belong_to_this_workflows_treg_folder(tmp_path):
-    from nodes.treg._result import deliver
+    from nodes.treg.treg_action import SAVED
 
     ctx = _node_ctx(tmp_path / "one")
-    path = deliver(ctx, "provider", {"items": ["x" * 22_000]})["file"]["path"]
+    path = SAVED.deliver(ctx, "provider", {"items": ["x" * 22_000]})["file"]["path"]
     node = TregActionNode()
     with pytest.raises(NodeUserError, match="not found"):
         await node.read_result(_node_ctx(tmp_path / "two"), TregActionParams(file_path=path))
