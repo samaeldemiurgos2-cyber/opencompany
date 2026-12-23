@@ -108,9 +108,11 @@ System Message is its role, as the editor's browser bundle saves it. A plain
 AI Agent member (a custom role, or the stand-in for a specialist type the
 allowlist leaves out) and a member AI Employee get "Your responsibility is:
 {responsibility}." as their System Message. No member gets a prompt. A
-specialist gets a Skills node only when one of the owner's library skills
-matches its role, apart from a Browser Agent's own browser skills; there is
-no generated `employee-<role>` skill.
+specialist's Skills node holds the owner's library skills that match its
+role and the own skill of each app tool it was given (`google-gmail-skill`
+with Gmail, `tikhub-skill` with TikHub), as the editor adds it when a tool is
+connected; a Browser Agent has its browser skills. With none of these there
+is no node, and there is no generated `employee-<role>` skill.
 
 **Wake rule.** For an app hire, the "Wake me when" rule drafted at hire is
 kept with the row's trigger (`Employee.trigger["wake_rule"]`) and read when

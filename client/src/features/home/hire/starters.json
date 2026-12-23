@@ -72,6 +72,30 @@
     }
   },
   {
+    "id": "social-media-researcher",
+    "label": "Social media researcher",
+    "role": "tool",
+    "summary": "Finds what is working on TikTok, Instagram and more, with links and numbers.",
+    "job": "A social media researcher who uses TikHub to find what is trending on my topics, what my competitors post, which hooks work and what people say in the comments, and answers with links, dates and numbers.",
+    "apps": ["TikHub"],
+    "skills": ["social-research", "short-reports"],
+    "hire": {
+      "names": ["Remy", "Tara", "Jude"],
+      "role": "Social media researcher",
+      "team": [
+        {"key": "research", "name": "Research", "responsibility": "Researches social media posts, accounts and comments", "kind": "specialist", "reports_to": "orchestrator"}
+      ],
+      "description": "Finds what is working on TikTok, Instagram and more, with links and numbers.",
+      "steps": [
+        { "title": "You ask a question", "detail": "Here, or from an app such as Claude Code", "role": "trigger" },
+        { "title": "Collect posts and comments", "detail": "From the platforms themselves", "role": "tool", "app": "TikHub" },
+        { "title": "Compare what works", "detail": "By date, views and engagement", "role": "agent" },
+        { "title": "Answer with links and numbers", "role": "workflow" }
+      ],
+      "trigger": { "kind": "manual" }
+    }
+  },
+  {
     "id": "daily-briefer",
     "label": "Daily briefer",
     "role": "workflow",

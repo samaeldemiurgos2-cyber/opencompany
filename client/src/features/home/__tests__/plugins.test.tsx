@@ -100,7 +100,7 @@ describe('PluginsTab', () => {
 describe('starters', () => {
   it('parse, each with its own setup, and the composer chips read the same list', () => {
     expect(HIRE_TEMPLATES).toBe(STARTERS);
-    expect(STARTERS.map((starter) => starter.label)).toEqual(['Receptionist', 'Inbox assistant', 'Social media helper', 'Daily briefer']);
+    expect(STARTERS.map((starter) => starter.label)).toEqual(['Receptionist', 'Inbox assistant', 'Social media helper', 'Social media researcher', 'Daily briefer']);
     for (const starter of STARTERS) {
       expect(starter.skills.length).toBeGreaterThan(0);
       expect(starter.hire.names.length).toBeGreaterThan(0);

@@ -25,16 +25,19 @@ TRIGGERS = [{"kind": "manual"}, SCHEDULE, {"kind": "app_event", "app": "WhatsApp
 TRIGGER_IDS = ["talk", "schedule", "app"]
 
 
-def build(*, manual=True, trigger=None, allowed=lambda _: True, skills=(), job="Research customers and book appointments", memory=True, timezone="UTC", team=None):
+def build(*, manual=True, trigger=None, allowed=lambda _: True, skills=(), job="Research customers and book appointments", memory=True, timezone="UTC", team=None, apps=None):
+    if apps is None:
+        apps = ("google_calendar",) if manual else ("whatsapp", "google_calendar")
+    apps = [get_app(app_id) for app_id in apps]
     request = HireEmployeeRequest.model_validate({
         "idempotency_key": "team-test", "job": job, "name": "Maya", "role": "Receptionist",
-        "apps": ["Google Calendar"] if manual else ["WhatsApp", "Google Calendar"],
+        "apps": [app.name for app in apps],
         "steps": [{"title": "Research information"}, {"title": "Book appointments"}],
         "trigger": trigger or ({"kind": "manual"} if manual else {"kind": "app_event", "app": "WhatsApp"}), "team": team,
     })
     return build_employee_graph(BuildInputs(
-        workflow_id="71", request=request, apps=[get_app("google_calendar")] if manual else [get_app("whatsapp"), get_app("google_calendar")],
-        connected_app_ids={"google_calendar", "whatsapp"}, llm=LLMChoice(provider="openai", model="configured-model", local=False),
+        workflow_id="71", request=request, apps=apps,
+        connected_app_ids={"google_calendar", "whatsapp", *(app.id for app in apps)}, llm=LLMChoice(provider="openai", model="configured-model", local=False),
         team=True, allowed=allowed, skills=skills, memory=memory, timezone=timezone,
     ))
 
@@ -173,7 +176,7 @@ def test_web_search_goes_to_the_research_member_else_to_the_general_one():
 
 
 def test_specialists_bring_their_own_roles_and_others_get_only_their_responsibility():
-    built = build(team=[{"key": "research", "name": "Research", "responsibility": "Researches information"},
+    built = build(apps=(), team=[{"key": "research", "name": "Research", "responsibility": "Researches information"},
                         {"key": "books", "name": "Bookkeeper", "responsibility": "Reconcile {{ledger.total}} invoices"}])
     roles = built.node_roles
     research, books = specialists(built)
@@ -182,9 +185,33 @@ def test_specialists_bring_their_own_roles_and_others_get_only_their_responsibil
     assert built.parameters[research] == built.parameters[roles["orchestrator"]] == MODEL
     # Words from the review are never read as a template.
     assert built.parameters[books] == {**MODEL, "system_message": "Your responsibility is: Reconcile { {ledger.total} } invoices."}
-    # With no library skill matching it, a member has no Skills node.
+    # With no library skill matching it and no app's tool, a member has no Skills node.
     for index, member in enumerate(specialists(built), 1):
         assert wired(built, member, "input-skill") == [] and f"specialist_{index}_skills" not in roles
+
+
+def test_an_apps_tool_brings_the_skill_that_explains_it_to_the_specialist_that_holds_it():
+    """As in the editor, where connecting a tool adds its skill."""
+    built = build(job="Find out what people say about us and book appointments", apps=("tikhub", "google_calendar"))
+    # Social media research belongs to the research specialist, which TikHub alone brings.
+    assert [role.key for role in select_responsibilities("Help me", ["TikHub"])] == ["research"]
+    for kind, tool, skill in (("web_agent", "tikhubAction", "tikhub-skill"), ("productivity_agent", "googleCalendar", "google-calendar-skill")):
+        member = of_type(built, kind)
+        [owned] = [item["id"] for item in built.nodes if item["type"] == tool]
+        assert owned in wired(built, member)
+        [holder] = wired(built, member, "input-skill")
+        assert built.node_roles[f"specialist_{specialists(built).index(member) + 1}_skills"] == holder
+        # Only its own app's, on, with the text left in the skill file. Web search brings none.
+        config = built.parameters[holder]["skills_config"]
+        assert set(config) == {"skill", skill}
+        assert config[skill] == {"enabled": True, "instructions": "", "isCustomized": False}
+
+
+def test_the_owners_own_version_of_an_apps_skill_is_kept():
+    own = LibrarySkill("google-calendar-skill", "Book appointments", "Never book before ten.")
+    built = build(skills=[own])
+    [holder] = wired(built, of_type(built, "productivity_agent"), "input-skill")
+    assert built.parameters[holder]["skills_config"]["google-calendar-skill"]["instructions"] == own.instructions
 
 
 def test_new_browser_employee_gets_complete_private_capability():
@@ -240,7 +267,7 @@ async def test_new_coding_employee_gets_its_own_connected_pi_tools(job):
     from services.coding_agent_recipe import default_pi_tool_types
     from services.node_registry import get_node_class
 
-    built = build(job=job)
+    built = build(job=job, apps=())
     member = of_type(built, "coding_agent")
     tools = [item for item in built.nodes if item["type"] in default_pi_tool_types()]
     assert {item["type"] for item in tools} == set(default_pi_tool_types())
@@ -349,7 +376,7 @@ def test_manual_team_has_one_ai_employee_its_orchestrator_and_scoped_specialists
     [holder] = wired(built, calendar, "input-skill")
     assert holder == roles[f"specialist_{members.index(calendar) + 1}_skills"]
     assert label(built, holder) == "Appointments instructions"
-    assert set(built.parameters[holder]["skills_config"]) == {"skill", "calendar-care"}
+    assert set(built.parameters[holder]["skills_config"]) == {"skill", "calendar-care", "google-calendar-skill"}
     assert wired(built, of_type(built, "web_agent"), "input-skill") == []
     # Each specialist reports to the Orchestrator, which reports to the AI Employee.
     assert {lead_of(built, member) for member in members} == {lead}

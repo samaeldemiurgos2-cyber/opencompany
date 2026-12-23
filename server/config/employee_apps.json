@@ -593,6 +593,32 @@
         "working": "Looking things up through treg"
       }
     },
+    "tikhub": {
+      "name": "TikHub",
+      "provider_id": "tikhub",
+      "aliases": [
+        "tikhub",
+        "tik hub"
+      ],
+      "trigger": null,
+      "reply": null,
+      "notify_owner": null,
+      "tools": [
+        {
+          "type": "tikhubAction",
+          "label": "TikHub",
+          "params": {
+            "operation": "list_endpoints"
+          },
+          "side_effects": "read",
+          "_side_effects_note": "every endpoint in TikHub's SDK fetches public data; none posts, follows or messages. A call is billed to the owner's TikHub balance, from $0.001 to about $0.01, and runs without asking, as a search does."
+        }
+      ],
+      "side_effects": "read",
+      "phrases": {
+        "working": "Researching social media"
+      }
+    },
     "web": {
       "name": "Web browser",
       "provider_id": "browser",

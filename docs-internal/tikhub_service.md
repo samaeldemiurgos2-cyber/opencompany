@@ -34,6 +34,7 @@ endpoint's documentation is read from TikHub's live OpenAPI document.
 | Cost | OpenCompany records a flat `$0.001` per successful request (`pricing.json: api.tikhub`) through `track_tikhub_usage` into `api_usage_metrics`. It is a floor, not TikHub's figure: TikHub prices each endpoint (`instagram_v2` $0.002, `instagram_v3` $0.008). `list_endpoints`, `describe` and `read_result` record nothing, `account` records `0.0` |
 | Tests | [`server/tests/nodes/test_tikhub.py`](../server/tests/nodes/test_tikhub.py) (`pytestmark = node_contract`; `pytest --collect-only -q` for the live count) |
 | Paired skill | [`server/skills/web_agent/tikhub-skill/SKILL.md`](../server/skills/web_agent/tikhub-skill/SKILL.md) |
+| Hire app | `tikhub` in [`employee_apps.json`](../server/config/employee_apps.json) (`side_effects: "read"`), see "Hired employees" |
 | Node card | [`docs-internal/node-logic-flows/web_automation/tikhubAction.md`](./node-logic-flows/web_automation/tikhubAction.md) |
 
 ## Folder map
@@ -367,6 +368,27 @@ successful call**, never for `list_endpoints`, `describe` or `read_result`, neve
 `cost_usd` output key. The `cost=` metadata on each `@Operation` does
 nothing: no framework code reads it. The tracker does the work, and it has
 to run from the plugin, which alone knows whether a call was billed.
+
+## Hired employees
+
+`tikhub` is an app an employee can be hired with. `side_effects` is
+`read`: every endpoint in SDK 2.2.0 was listed and each one fetches or
+computes public data (some of the POST routes sign a request or build a
+share link); none posts, follows or messages. So the tool is attached
+while the owner asks first and runs without a card, the way web search
+does, although each call is billed to their TikHub balance. The aliases
+name TikHub only: a hire whose app is "Instagram" or "Social media" may be
+there to post, and must not be given a reader.
+
+The tool goes to the Research specialist (`tikhub` is one of the research
+words in `team_recipe.py`), with `tikhub-skill` on its Skills node. The
+**Social media researcher** starter hires that team and puts the
+[`social-research`](../server/skills/employee/social-research/SKILL.md)
+playbook in the owner's library. It is made to be asked from another app
+too, through the [MCP server](./mcp_server.md).
+
+In a generation that waits for the owner (RFC-0007), `call` and
+`fetch_url` are still classed `send`.
 
 ## Team visibility
 

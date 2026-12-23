@@ -30,7 +30,7 @@ Hire employees for roles like these, then adapt their instructions and tools to 
 | **Researcher** | Browse the web, read documents, investigate a topic, and organize the findings. |
 | **Treasurer** | Track payment events and help manage payment operations through connected services. |
 
-These are roles you can configure. Home also offers four starter jobs: **Receptionist**, **Inbox assistant**, **Social media helper**, and **Daily briefer**. Pick one or describe your own. What an employee can do depends on the apps, tools, AI model, and instructions you give it.
+These are roles you can configure. Home also offers five starter jobs: **Receptionist**, **Inbox assistant**, **Social media helper**, **Social media researcher**, and **Daily briefer**. Pick one or describe your own. What an employee can do depends on the apps, tools, AI model, and instructions you give it.
 
 ### Get started
 

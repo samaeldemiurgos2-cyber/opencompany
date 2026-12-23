@@ -36,7 +36,7 @@ OPERATIONS = Responsibility("operations", "tool_agent", "App tasks", "Handles ro
 # research specialist does. It has no words, so job text never selects it.
 GENERAL = Responsibility("general", "aiAgent", "General tasks", "Handles work no specialist covers", ())
 RESPONSIBILITIES = (
-    Responsibility("research", "web_agent", "Research", "Researches information", ("research", "search", "news", "brief", "web", "browser", "website", "competitor", "investigat")),
+    Responsibility("research", "web_agent", "Research", "Researches information", ("research", "search", "news", "brief", "web", "browser", "website", "competitor", "investigat", "tikhub")),
     Responsibility("calendar", "productivity_agent", "Appointments", "Checks your calendar and appointments", ("calendar", "appointment", "meeting", "book", "schedule")),
     Responsibility("coding", "coding_agent", "Development", "Builds and checks software", ("code", "coding", "software", "develop", "program", "github")),
     Responsibility("social", "social_agent", "Content", "Prepares content for your channels", ("social", "post", "content", "marketing", "instagram", "linkedin", "twitter")),
@@ -417,6 +417,15 @@ def build_team(built: Any, inputs: Any, *, legacy_conversion: bool = False) -> A
         raise BuildError("browser_agent_required", "Add a Browser Agent to the reviewed team to use the Web browser app.")
     member_ids: dict[str, str] = {"orchestrator": lead}
     members: list[dict[str, Any]] = []
+
+    def add_skills_node(index: int, member: str, config: dict[str, Any]) -> str:
+        skill_id = ids.next("masterSkill")
+        built.nodes.append(graph_node(skill_id, "masterSkill", labels.take(f"{selected[index - 1].label} instructions"), (360 + 360 * index, -240)))
+        built.parameters[skill_id] = {"skill_folder": "assistant", "skills_config": config}
+        built.edges.append(skill_edge(skill_id, member).to_dict())
+        roles[f"specialist_{index}_skills"] = skill_id
+        return skill_id
+
     for index, (responsibility, entry) in enumerate(zip(selected, reviewed), 1):
         node_type = "ai_employee" if entry.kind == "employee" else responsibility.node_type
         if get_node_class(node_type) is None or not inputs.allowed(node_type):
@@ -471,13 +480,7 @@ def build_team(built: Any, inputs: Any, *, legacy_conversion: bool = False) -> A
 
                 if check_skill(skill.name).allowed and skill.instructions.strip():
                     config[skill.name] = {"enabled": True, "instructions": skill.instructions, "description": skill.description, "isCustomized": False}
-        skill_id = None
-        if len(config) > 1:
-            skill_id = ids.next("masterSkill")
-            built.nodes.append(graph_node(skill_id, "masterSkill", labels.take(f"{responsibility.label} instructions"), (360 + 360 * index, -240)))
-            built.parameters[skill_id] = {"skill_folder": "assistant", "skills_config": config}
-            built.edges.append(skill_edge(skill_id, member).to_dict())
-            roles[f"specialist_{index}_skills"] = skill_id
+        skill_id = add_skills_node(index, member, config) if len(config) > 1 else None
         members.append({"node_id": member, "node_type": node_type, "responsibility": entry.responsibility,
                         "role": entry.key, "context_node_id": context_id, "skill_node_id": skill_id, "tools": [], "skills": list(config)[1:]})
     for member, entry in zip(members, reviewed):
@@ -519,6 +522,22 @@ def build_team(built: Any, inputs: Any, *, legacy_conversion: bool = False) -> A
             recipient = recipient or next((member for member in members if member["role"] == "operations"), members[0])
         built.edges.append(tool_edge(tool, recipient["node_id"]).to_dict())
         recipient["tools"].append(tool)
+    # In the editor, connecting a tool also adds the skill that explains it
+    # (services/auto_skill.py), so on a new hire an app's tool brings its own.
+    # The text stays in its SKILL.md. The Browser recipe below adds its own.
+    if not legacy_conversion:
+        from nodes._visuals import get_skill
+        for index, member in enumerate(members, 1):
+            types = dict.fromkeys(nodes[tool]["type"] for tool in member["tools"])
+            taught = [skill for kind in types if kind in app_types and kind != "browser" and (skill := get_skill(kind))]
+            if not taught:
+                continue
+            if member["skill_node_id"] is None:
+                member["skill_node_id"] = add_skills_node(index, member["node_id"], {SKILL_TOOL_NAME: dict(SKILL_TOOL_ENTRY)})
+            config = built.parameters[member["skill_node_id"]]["skills_config"]
+            for skill in taught:
+                # The owner's own version of a skill, from their library, stays.
+                config.setdefault(skill, {"enabled": True, "instructions": "", "isCustomized": False})
     # Complete Browser specialists through the same recipe as canvas/Builder,
     # reusing the private Browser tool already assigned from the saved app.
     from services.browser_agent_recipe import browser_agent_additions

@@ -750,9 +750,13 @@ the client's `HIRE_PAYLOAD_KEYS` must match, locked by
    Settings > Skills into the graph at hire time. The AI Employee's Skills
    node holds the owner's library selections plus `team-delegation`, and the
    Orchestrator has its own "Lead instructions" node (`team-delegation`). A
-   specialist gets a Skills node only when one of the library skills matches
-   its role, except a Browser Agent, which always has the browser's own
-   skills as the editor gives them; no `employee-<role>` skill is written. On
+   specialist's Skills node holds the library skills that match its role and,
+   for each app tool given to it, the tool's own skill, which the editor adds
+   too when a tool is connected (`get_skill` in `nodes/_visuals.py`; the text
+   stays in the SKILL.md, and the owner's own version from the library
+   wins). With neither there is no node. A Browser Agent always has the
+   browser's own skills as the editor gives them; no `employee-<role>` skill
+   is written. On
    a team hired with a team plan, Chat, the Orchestrator and each specialist
    get separate Master Skill nodes: Chat keeps the owner's library selections, the Orchestrator
    gets delegation instructions, and specialist skills follow the role. A
@@ -847,8 +851,8 @@ and [Pricing Service](./pricing_service.md).
 ### One-click starters
 
 Each starter bundle in `hire/starters.json` (Receptionist on WhatsApp, Inbox
-assistant on Gmail, Social media helper every week, Daily briefer every
-weekday morning) carries a `hire` block, the starter's own setup: names to
+assistant on Gmail, Social media helper every week, Social media researcher
+on TikHub when asked, Daily briefer every weekday morning) carries a `hire` block, the starter's own setup: names to
 pick an unused one from, the role, a one-line description, the routine, what
 starts the work and the app it answers through (`hire/templates.ts` parses it
 with zod). **Hire now**, on a picked chip or as Hire on a Settings > Plugins
