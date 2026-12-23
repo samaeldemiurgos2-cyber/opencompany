@@ -12,7 +12,8 @@ import pytest
 
 from services.chat import ledger
 from services.mcp_server.tools import Caller, ToolRefused
-from tests.services.mcp_server._helpers import answer, employee, live_run
+from tests.services.agent_instances.test_store import take_turn
+from tests.services.mcp_server._helpers import answer, assigns_work, employee, live_run
 
 CLAUDE = Caller(owner_id="alice", product="Claude")
 
@@ -65,6 +66,54 @@ async def test_a_slow_answer_returns_the_run_to_ask_about_again(tools, chat, too
     await answer(chat.database, waiting["run_id"])
     done = await tools.get_reply(CLAUDE, waiting["run_id"])
     assert (done["status"], done["reply"], done["employee"]) == ("answered", "Booked for Saturday.", {"id": "w1", "name": "Maya"})
+
+
+async def test_an_employee_with_a_team_is_waited_for_until_the_result(tools, chat, tool_settings):
+    """The run ends with the first answer; the result is a later message."""
+    tool_settings(reply_wait_s=0.05)
+    await employee(chat.database, "w1", "Maya")
+    sent = await tools.send_message(CLAUDE, "w1", "Research air fryers")
+    store, lead, worker = await assigns_work(chat.database, "w1", sent["run_id"], "I have started on it.")
+    started = await tools.get_reply(CLAUDE, sent["run_id"])
+    assert (started["status"], started["reply"]) == ("working", "I have started on it.")
+    assert "get_reply" in started["note"] and "reports" not in started
+
+    # One call waits through the team's work and its review.
+    tool_settings(reply_wait_s=5)
+    waiting = asyncio.create_task(tools.get_reply(CLAUDE, sent["run_id"]))
+    await take_turn(store, worker, "work", "Raw findings")
+    await take_turn(store, lead, "review", "Here is the report.\n<followups>\nGo deeper\n</followups>")
+    assert await waiting == {
+        "employee": {"id": "w1", "name": "Maya"},
+        "run_id": sent["run_id"],
+        "status": "answered",
+        "reply": "I have started on it.",
+        "reports": ["Here is the report."],
+    }
+    # The reply and the reports share one limit.
+    tool_settings(reply_max_chars=30)
+    short = await tools.get_reply(CLAUDE, sent["run_id"])
+    assert (short["reply"], short["reports"], short["cut_short"]) == ("I have started on it.", ["Here is t"], True)
+
+
+async def test_work_that_ends_without_a_result_is_said_so(tools, chat, tool_settings):
+    tool_settings(reply_wait_s=0.05)
+    await employee(chat.database, "w1", "Maya")
+    await employee(chat.database, "w2", "Sam")
+    failed = await tools.send_message(CLAUDE, "w1", "Research air fryers")
+    store, lead, worker = await assigns_work(chat.database, "w1", failed["run_id"], "On it.")
+    await take_turn(store, worker, "work", "Raw findings")
+    review = await store.claim_run(lead, request_id="review")
+    await store.complete_run(lead, review["run_id"], error="The model refused the request.", request_id="failed")
+    result = await tools.get_reply(CLAUDE, failed["run_id"])
+    assert (result["status"], result["reply"], result["error"]) == ("failed", "On it.", "The model refused the request.")
+
+    stopped = await tools.send_message(CLAUDE, "w2", "Research air fryers")
+    store, lead, worker = await assigns_work(chat.database, "w2", stopped["run_id"], "On it.")
+    await take_turn(store, worker, "work", "Raw findings")
+    await store.halt_instance(lead, reason="Three invalid requests", request_id="limit")
+    result = await tools.get_reply(CLAUDE, stopped["run_id"])
+    assert (result["status"], result["note"]) == ("answered", "The work Sam started ended without a result.")
 
 
 async def test_a_busy_employee_takes_no_second_message(tools, chat, tool_settings):
@@ -145,7 +194,7 @@ async def test_a_run_of_someone_elses_employee_is_no_run(tools, chat, tool_setti
 
 
 async def test_the_conversation_is_read_newest_last(tools, chat, tool_settings):
-    tool_settings(conversation_text_max_chars=12, conversation_default=2, conversation_max=3)
+    tool_settings(conversation_text_max_chars=5, reply_max_chars=12, conversation_default=2, conversation_max=3)
     await employee(chat.database, "w1", "Maya")
     for text, reply in (("Book Saturday", "Booked for Saturday."), ("And Sunday?", "Sunday is full.")):
         sending = asyncio.create_task(tools.send_message(CLAUDE, "w1", text))
@@ -156,7 +205,8 @@ async def test_the_conversation_is_read_newest_last(tools, chat, tool_settings):
     read = await tools.get_conversation(CLAUDE, "w1")
     assert read["employee"] == {"id": "w1", "name": "Maya"} and read["earlier_messages"] == 2
     owner_message, reply_message = read["messages"]
-    assert (owner_message["from"], owner_message["text"], owner_message["sent_through"]) == ("owner", "And Sunday?", "Claude")
+    # Only the newest message gets a reply's length.
+    assert (owner_message["from"], owner_message["text"], owner_message["sent_through"]) == ("owner", "And S", "Claude")
     assert (reply_message["from"], reply_message["text"], reply_message["cut_short"]) == ("employee", "Sunday is fu", True)
     assert "sent_through" not in reply_message and owner_message["sent_at"]
 

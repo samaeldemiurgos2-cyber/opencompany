@@ -8,7 +8,7 @@
     "refusal_log_every_s": 60
   },
   "tools": {
-    "_comment": "reply_wait_s: how long send_message and get_reply wait for the employee before answering 'working' with the run to ask about again; kept under 60 s, after which Codex gives a tool call up by default. reply_poll_s: how often the run is read while waiting. message_max_chars: the longest message a product may send. reply_max_chars: the most of one reply returned (Claude Code keeps about 25,000 tokens of a tool result). conversation_default / conversation_max: how many messages get_conversation returns when the caller names no number, and at most. conversation_text_max_chars: the most of each message in that listing.",
+    "_comment": "reply_wait_s: how long send_message and get_reply wait for the employee before answering 'working' with the run to ask about again; kept under 60 s, after which Codex gives a tool call up by default. reply_poll_s: how often the run is read while waiting. message_max_chars: the longest message a product may send. reply_max_chars: the most of one reply and its reports together, and of the newest message in get_conversation (Claude Code keeps about 25,000 tokens of a tool result). conversation_default / conversation_max: how many messages get_conversation returns when the caller names no number, and at most. conversation_text_max_chars: the most of each earlier message in that listing.",
     "reply_wait_s": 45,
     "reply_poll_s": 1,
     "message_max_chars": 20000,

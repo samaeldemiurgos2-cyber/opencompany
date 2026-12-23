@@ -368,6 +368,43 @@ class AgentInstanceService:
                 return {"success": True, "result": deepcopy(run.result)}
             return {"success": False, "error": run.error or run.status}
 
+    async def chat_run_work(self, workflow_id: str, chat_run_id: str) -> dict:
+        """The work a Talk message set going, for a lead that answers first:
+        the message's chat run ends with that first answer, and the reviewed
+        result is posted later as a message that names no chat run.
+
+        ``{"open": bool, "outcomes": [...]}``: whether more is still to come,
+        and how each submission was reported, in the lead's order
+        (``input_outcome``). It follows the turn that read the message to the
+        tasks it assigned, their review notices, the turns that read those,
+        and what those turns assigned. A message whose lead waits in its turn
+        has nothing more to come: its answer already carries the result.
+        """
+        async with self.database.get_session() as session:
+            message = await session.scalar(select(AgentDelivery).join(
+                AgentInstance, AgentInstance.id == AgentDelivery.recipient_id).where(
+                AgentInstance.workflow_id == workflow_id, AgentDelivery.kind == "handoff",
+                AgentDelivery.payload["run_scope"]["run_id"].as_string() == chat_run_id).limit(1))
+            if message is None or not message.run_id or not await self._lead_reports_later(session, message.recipient_id):
+                return {"open": False, "outcomes": []}
+            turns, notices, still_open = [message.run_id], [], False
+            for turn in turns:
+                tasks = {task.id: task.status for task in (await session.execute(select(TeamTask).where(
+                    TeamTask.workflow_id == workflow_id,
+                    TeamTask.context["assigning_turn"].as_string() == turn))).scalars()}
+                # A blocked task waits for another one, which is open itself or
+                # has failed; a submitted one is open until its notice is read.
+                still_open = still_open or any(status in {"queued", "running"} for status in tasks.values())
+                rows = (await session.execute(select(AgentDelivery).where(
+                    AgentDelivery.recipient_id == message.recipient_id, AgentDelivery.kind == "task_review",
+                    AgentDelivery.payload["task_id"].as_string().in_(list(tasks))))).scalars().all() if tasks else []
+                # A reminder is not reported: no Task Completed run follows it.
+                notices.extend(row for row in rows if not (row.payload or {}).get("review_reminder"))
+                turns.extend({row.run_id for row in rows if row.run_id} - set(turns))
+            order = [row.id for row in sorted(notices, key=lambda row: row.sequence)]
+        outcomes = [await self.input_outcome(identity) for identity in order]
+        return {"open": still_open or None in outcomes, "outcomes": [outcome for outcome in outcomes if outcome]}
+
     async def _review_silence(self, session, notice: AgentDelivery) -> str | None:
         """Why the turn that read a review notice does not answer for it.
 

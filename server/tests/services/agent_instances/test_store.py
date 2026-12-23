@@ -920,6 +920,45 @@ async def test_work_sent_back_is_reported_by_its_next_submission(setup):
     assert await service.input_outcome(second) == {"success": True, "result": {"response": "Here are the facts, with sources."}}
 
 
+async def test_the_work_a_talk_message_set_going_is_followed_to_its_report(setup):
+    """The message's chat run ended with the first answer. Its result is a
+    message of its own with no chat run, and this is the link between them."""
+    db, service, scope, actor, lead, _, spawned, _ = await answered_first(setup)
+    report = {"success": True, "result": {"response": "Here are the facts, with sources."}}
+    # Submitted and not yet read by the lead, so more is to come.
+    assert await service.chat_run_work("wf", "chat-1") == {"open": True, "outcomes": []}
+
+    async def send_back_and_add(run):
+        task = await read_task(service, actor, spawned[0]["task"])
+        await service.execute("request_changes", scope=actor, request_id="changes",
+                              arguments={"task_ref": task["task_ref"], "feedback": "Add the sources"})
+        return await spawn(service, {**actor, "agent_run_id": run["run_id"]}, "more")
+    _, _, more = await take_turn(service, lead, "review-1", "I asked for the sources.", during=send_back_and_add)
+    back = {"success": True, "silent": "work_sent_back"}
+    assert await service.chat_run_work("wf", "chat-1") == {"open": True, "outcomes": [back]}
+
+    await take_turn(service, spawned[0]["agent"]["id"], "work-2", "The facts, with sources")
+    await take_turn(service, lead, "review-2", "Here are the facts, with sources.")
+    # Work that a review turn assigned belongs to the same message.
+    assert await service.chat_run_work("wf", "chat-1") == {"open": True, "outcomes": [back, report]}
+    await take_turn(service, more["agent"]["id"], "work", "More")
+    await take_turn(service, lead, "review-3", "And the rest.")
+    assert await service.chat_run_work("wf", "chat-1") == {
+        "open": False, "outcomes": [back, report, {"success": True, "result": {"response": "And the rest."}}]}
+
+    # Another message, another workflow and an unknown run have none of it.
+    await talk_message(service, scope, "Thanks", "chat-2")
+    await take_turn(service, lead, "turn-2", "Any time.")
+    for workflow, run in (("wf", "chat-2"), ("other", "chat-1"), ("wf", "unknown")):
+        assert await service.chat_run_work(workflow, run) == {"open": False, "outcomes": []}
+
+
+async def test_a_lead_that_waits_in_its_turn_leaves_nothing_to_follow(setup):
+    """Its answer to the message already carries the result."""
+    _, service, *_ = await answered_first(setup, first=False)
+    assert await service.chat_run_work("wf", "chat-1") == {"open": False, "outcomes": []}
+
+
 @pytest.mark.parametrize("earlier", ["the work", "the message"])
 async def test_a_review_notice_and_another_request_are_read_in_turns_of_their_own(setup, earlier):
     """Read beside the next message, the result would be answered to whoever

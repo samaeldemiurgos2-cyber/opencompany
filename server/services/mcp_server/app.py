@@ -43,9 +43,9 @@ logger = get_logger(__name__)
 #: What a connected product's model is told about this server.
 INSTRUCTIONS = (
     "OpenCompany is where the owner's AI employees work. Call list_employees to see who you can talk to, "
-    "send_message to give one of them a task or a question, get_reply to wait for an answer that takes longer, "
-    "and get_conversation to read what was said before. You speak as the owner, and your messages show in the "
-    "owner's chat with that employee. You cannot approve what an employee holds for the owner's approval, start "
+    "send_message to give one of them a task or a question, get_reply to wait for an answer or a result that takes "
+    "longer, and get_conversation to read what was said before. You speak as the owner, and your messages show in "
+    "the owner's chat with that employee. You cannot approve what an employee holds for the owner's approval, start "
     "or stop an employee, or change the team: the owner does that in OpenCompany."
 )
 
@@ -200,8 +200,9 @@ def _build_server() -> Any:
         message: Annotated[str, Field(description="What to tell or ask the employee, in plain words.")],
     ) -> Dict[str, Any]:
         """Send one of the owner's AI employees a message, as the owner, and wait for the answer. The result's status
-        says how it went: "answered" carries the reply; "working" means the employee needs longer, so pass its run_id
-        to get_reply; "busy" means the employee is still answering an earlier message and this one was not sent;
+        says how it went: "answered" carries the reply, and the finished work in reports when the employee had their
+        team do it; "working" means it needs longer, so pass its run_id to get_reply (a reply that comes with it is
+        only the first answer, not the result); "busy" means the employee is still answering an earlier message and this one was not sent;
         "queued" means the employee is paused and will answer once the owner resumes them. An employee may hold what
         it wants to send or pay for the owner's approval, which only the owner gives, in OpenCompany."""
         return await answer(_tools().send_message(_require_caller(), employee, message))
@@ -210,8 +211,9 @@ def _build_server() -> Any:
     async def get_reply(
         run_id: Annotated[str, Field(description="The run_id that send_message returned.")],
     ) -> Dict[str, Any]:
-        """Wait for the answer to a message sent earlier with send_message. Returns the reply once it is ready, or
-        status "working" again when the employee is still at it."""
+        """Wait for the answer to a message sent earlier with send_message, and for the result of the work it started.
+        Returns the reply and any reports once they are ready, or status "working" again when the employee is still
+        at it: research can take many minutes, so call it again until the status changes."""
         return await answer(_tools().get_reply(_require_caller(), run_id))
 
     @server.tool(title="Read a conversation", annotations=reads)
@@ -220,7 +222,8 @@ def _build_server() -> Any:
         limit: Annotated[Optional[int], Field(description="How many of the latest messages to return.", ge=1)] = None,
     ) -> Dict[str, Any]:
         """The latest messages between the owner and one employee, oldest first, each saying who wrote it and when.
-        Use it to read what an employee posted after its reply, or what was said before you joined."""
+        Use it to read what an employee posted on its own, or what was said before you joined. Only the newest
+        message comes whole; a long earlier one is cut short."""
         return await answer(_tools().get_conversation(_require_caller(), employee, limit))
 
     return server

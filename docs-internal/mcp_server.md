@@ -21,8 +21,8 @@ It talks to employees, and nothing else. Four tools:
 | Tool | What it does |
 |---|---|
 | `list_employees` | The owner's employees whose Talk is on: id, name, role, status, and what each is doing. A note says how many more have Talk off. |
-| `send_message` | Sends one employee a message as the owner and waits for the answer. |
-| `get_reply` | Waits again for the answer to a message sent earlier, by its `run_id`. |
+| `send_message` | Sends one employee a message as the owner and waits for the answer, and for the result when their team does the work. |
+| `get_reply` | Waits again for the answer to a message sent earlier, and for its result, by its `run_id`. |
 | `get_conversation` | The latest messages between the owner and one employee, oldest first, each with who wrote it and when. |
 
 An employee is named by its id or by its name (case ignored). Two employees
@@ -160,18 +160,30 @@ which Codex gives a tool call up by default), reading the run every
 
 | Status | Meaning | Also returned |
 |---|---|---|
-| `answered` | The employee answered. | `reply` (cut to `tools.reply_max_chars`, with `cut_short`), `run_id` |
-| `working` | The wait ended first. | `run_id` to pass to `get_reply`, the steps done so far |
+| `answered` | The employee answered, and the work the message started is finished. | `reply`, `run_id`, and `reports` when their team did the work (below). All of them together are cut to `tools.reply_max_chars`, with `cut_short` |
+| `working` | The wait ended first. | `run_id` to pass to `get_reply`; the steps done so far, or the first `reply` (and any `reports` so far) when the employee has answered and their team is still at work |
 | `busy` | The employee is still answering an earlier message, so this one was not sent. | That run's `run_id` |
 | `queued` | The employee is paused. The message waits and is answered on Resume. | `run_id` |
 | `sent` | The message was saved, but the employee is not set up to answer in Talk. | |
 | `stopped` | The run was stopped. | What was written so far |
-| `failed` | The run ended in an error. | `error`, and a `hint` when there is one |
+| `failed` | The run ended in an error, or the turn that should have reported the result did. | `error`, and a `hint` when there is one; the first `reply` in the second case |
 
 An employee that is not running, a message that is empty or longer than
 `tools.message_max_chars`, and a moment in which messages cannot be
 delivered are refusals: the tool's result is an error whose text says why.
 
+- **The result of a team's work is waited for.** An AI Employee with a team
+  answers once the work is assigned, and the chat run ends there; the
+  reviewed result is a later message that names no chat run
+  ([Agent Teams](./agent_teams.md#a-lead-that-answers-first)). Without more,
+  a connected app would take "I have started on it" for the result.
+  `AgentInstanceService.chat_run_work` follows the run to the turn that read
+  the message, the tasks it assigned, and the turns that reviewed them, so a
+  report is never matched to a message by its place in the thread. The texts
+  of those turns are the `reports`, as the chat shows them. Work that went
+  back for another attempt is still open. When some of it ended with nobody
+  left to report it (its lead was halted), a `note` says so. An employee that
+  waits for its team before it answers has everything in `reply`.
 - **A held call is never answered.** A message from the app's message box,
   sent while the employee waits for the owner's Allow or Decline, declines
   that call. A message through MCP does not: the thread is busy, the app
@@ -183,8 +195,9 @@ delivered are refusals: the tool's result is an error whose text says why.
   A send repeated after the run ended is a second message.
 - `get_reply` reads only runs of employees the key reaches. For a queued run
   it answers `queued` at once.
-- `get_conversation` returns text only (each message cut to
-  `tools.conversation_text_max_chars`), `tools.conversation_default`
+- `get_conversation` returns text only (the newest message cut to
+  `tools.reply_max_chars`, since it is often a report, and each earlier one
+  to `tools.conversation_text_max_chars`), `tools.conversation_default`
   messages unless the caller asks for a number, at most
   `tools.conversation_max`. No attachments, generated interfaces, drafts or
   notes.

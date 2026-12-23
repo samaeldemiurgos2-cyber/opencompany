@@ -112,6 +112,11 @@ firing's. For such a lead:
 | The run the Task Completed trigger starts | `route_instance_task_event` finds the notice of the submission the event names (`review_delivery_id`), and `dispatch_wait` follows it to the turn that reads it, as it follows a firing's handoff. The run's answer is that turn's, which Reply in Chat posts as a second message. |
 | One request, one answer | The run answers `NO_REPLY` (`status: review_not_reported`, with a `reason`) when the notice was read by a turn that also read a firing's input (`answered_by_firing`), when the work went back for another attempt (`work_sent_back`), when it was not the first notice of its turn, or when nothing will read it (`notice_closed`, `lead_stopped`). |
 
+The posted result names no chat run. `AgentInstanceService.chat_run_work`
+is the way from a Talk message to it (handoff, turn, tasks, review notices,
+the turns that read them); the [MCP server](./mcp_server.md#sending-a-message)
+uses it to return a connected app the finished work.
+
 Limits. The result is posted in Talk only: an app's sender gets what the
 app's own run answered. A lead halted or closed with the notice unread
 reports nothing. A second Task Completed trigger on the lead, or a filter on

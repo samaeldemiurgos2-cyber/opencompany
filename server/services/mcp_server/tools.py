@@ -23,8 +23,11 @@ from typing import Any, Dict, List, Tuple
 
 from core.logging import get_logger
 from models.chat import TERMINAL_STATES
+from services.agent_instances import AgentInstanceService
+from services.approvals.contract import NO_REPLY
 from services.chat import handlers as chat_handlers
 from services.chat import ledger
+from services.chat.guide import split_followups
 from services.employees.summaries import list_employee_summaries
 from services.mcp_server.config import tools_setting
 
@@ -177,7 +180,10 @@ class EmployeeTools:
             raise ToolRefused("The conversation couldn't be read. Try again.") from None
         messages = []
         for row in rows[-count:]:
-            text, cut = _clip(row.get("message"), tools_setting("conversation_text_max_chars"))
+            # The newest message is often a long report: it comes as whole as
+            # a reply does, and the earlier ones as an outline.
+            most_chars = "reply_max_chars" if row is rows[-1] else "conversation_text_max_chars"
+            text, cut = _clip(row.get("message"), tools_setting(most_chars))
             message: Dict[str, Any] = {
                 "from": "owner" if row.get("role") == "user" else "employee",
                 "text": text,
@@ -198,7 +204,12 @@ class EmployeeTools:
     # ----- a run's answer -----
 
     async def _outcome(self, run_id: str, name: str) -> Dict[str, Any]:
-        """How a run stands once it ended, or after ``tools.reply_wait_s``."""
+        """How a run stands once it ended, or after ``tools.reply_wait_s``.
+
+        An AI Employee with a team answers once the work is assigned, and its
+        run ends there; the result follows as a message of its own. So the
+        wait goes on until the work that answer set going has been reported.
+        """
         loop = asyncio.get_running_loop()
         deadline = loop.time() + tools_setting("reply_wait_s")
         while True:
@@ -207,7 +218,9 @@ class EmployeeTools:
                 raise ToolRefused("That conversation was cleared, so there is no answer to wait for.")
             # A queued run starts only when the owner resumes the employee:
             # waiting here would not see it.
-            if run.state in TERMINAL_STATES or run.state == "queued" or loop.time() >= deadline:
+            work = await self._work(run) if run.state == "finished" else None
+            waiting = run.state not in TERMINAL_STATES or bool(work and work["open"])
+            if not waiting or run.state == "queued" or loop.time() >= deadline:
                 break
             await asyncio.sleep(tools_setting("reply_poll_s"))
 
@@ -225,7 +238,8 @@ class EmployeeTools:
                 result["steps_so_far"] = done
             return result
         saved = await ledger.saved_message(self.database, ledger.reply_uid(run.run_id))
-        reply, cut = _clip(saved.message if saved is not None else "", tools_setting("reply_max_chars"))
+        room = int(tools_setting("reply_max_chars"))
+        reply, cut = _clip(saved.message if saved is not None else "", room)
         if run.state == "error":
             result.update(status="failed", error=str(run.error or "The run failed."))
             hint = (run.result or {}).get("hint")
@@ -233,11 +247,46 @@ class EmployeeTools:
                 result["hint"] = str(hint)
             return result
         result.update(status="stopped" if run.state == "stopped" else "answered", reply=reply)
+        reports = []
+        room -= len(reply)
+        for text in work["reports"] if work else []:
+            report, short = _clip(text, room)
+            room -= len(report)
+            reports.append(report)
+            cut = cut or short
+        if reports:
+            result["reports"] = reports
         if cut:
             result["cut_short"] = True
-        if not reply and run.state != "stopped":
+        if work and work["open"]:
+            result.update(
+                status="working",
+                note=f"{name} has answered and is still working on it. Call get_reply with this run_id to wait for the result.",
+            )
+        elif work and work["error"] and not reports:
+            result.update(status="failed", error=work["error"])
+        elif work and work["ended"] and not reports:
+            result["note"] = f"The work {name} started ended without a result."
+        elif not reply and not reports and run.state != "stopped":
             result["note"] = f"{name} finished without writing a reply. Read get_conversation for what they posted since."
         return result
+
+    async def _work(self, run: Any) -> Dict[str, Any]:
+        """The work an answered run set going: whether more is to come, the
+        reports so far as the chat shows them, the last error, and whether
+        some of it ended with nobody left to report it."""
+        work = await AgentInstanceService(self.database).chat_run_work(run.session_id, run.run_id)
+        reports, error, ended = [], None, False
+        for outcome in work["outcomes"]:
+            if outcome.get("silent"):
+                ended = ended or outcome["silent"] in {"notice_closed", "lead_stopped"}
+            elif outcome.get("success"):
+                text = split_followups(str((outcome.get("result") or {}).get("response") or ""))[0].strip()
+                if text and text != NO_REPLY:
+                    reports.append(text)
+            else:
+                error = str(outcome.get("error") or "The work failed.")
+        return {"open": work["open"], "reports": reports, "error": error, "ended": ended}
 
 
 __all__ = ["Caller", "EmployeeTools", "ToolRefused", "VIA_KIND"]

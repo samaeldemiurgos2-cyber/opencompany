@@ -5,8 +5,10 @@ from __future__ import annotations
 
 import asyncio
 
-from models.database import WorkflowControlExecution
+from models.database import AgentTeam, TeamMember, WorkflowControlExecution
+from services.agent_instances import AgentInstanceService
 from services.chat import ledger
+from tests.services.agent_instances.test_store import spawn, take_turn, talk_message
 
 
 def talk_graph(workflow_id: str, *, owner: str, reply: bool = True) -> dict:
@@ -63,3 +65,27 @@ async def answer(database, run_id: str, text: str | None = "Booked for Saturday.
     if text is not None:
         await ledger.post_reply(database, run=run, node_id="n", text=text, execution_id=run.run_key)
     await ledger.finish_run(database, run_id=run_id, temporal_workflow_id="tw", temporal_run_id="tr", **({"success": True} | finish))
+
+
+async def assigns_work(database, workflow_id: str, run_id: str, first_answer: str):
+    """An AI Employee that answers first gives the message to its team and
+    ends the run with ``first_answer``: the store, and the ids of the lead
+    and of the teammate with the work."""
+    team = f"team-{workflow_id}"
+    async with database.reserved_session() as session:
+        session.add(AgentTeam(id=team, workflow_id=workflow_id, team_lead_node_id="lead", execution_id=f"gen-{workflow_id}"))
+        session.add(TeamMember(team_id=team, agent_node_id="lead", agent_type="ai_employee", role="team_lead"))
+        session.add(TeamMember(team_id=team, agent_node_id="worker", agent_type="aiAgent", role="teammate"))
+        await session.commit()
+    store = AgentInstanceService(database)
+    scope = dict(
+        workflow_id=workflow_id, generation=1, team_id=team, job_id=team, execution_id=f"gen-{workflow_id}", lead_node_id="lead"
+    )
+    lead = (await talk_message(store, scope, "The message", run_id))["id"]
+
+    async def assign(run):
+        return await spawn(store, {**scope, "agent_instance_id": lead, "agent_run_id": run["run_id"]})
+
+    _, _, spawned = await take_turn(store, lead, "talk", first_answer, during=assign)
+    await answer(database, run_id, text=first_answer)
+    return store, lead, spawned["agent"]["id"]
