@@ -1,8 +1,196 @@
 {
-  "_generated": "2026-12-19T10:15:07.715422+00:00",
+  "_generated": "2026-12-23T07:21:05.526107+00:00",
   "_source": "openrouter",
-  "_model_count": 479,
+  "_model_count": 488,
   "models": {
+    "openai/gpt-6.2-cyber": {
+      "id": "openai/gpt-6.2-cyber",
+      "name": "OpenAI: GPT-6.2 Cyber",
+      "provider": "openai",
+      "local_id": "gpt-6.2-cyber",
+      "context_length": 1050000,
+      "max_output_tokens": 128000,
+      "input_price_per_mtok": 40.0,
+      "output_price_per_mtok": 200.0,
+      "supports_thinking": true,
+      "thinking_type": "effort",
+      "temperature_range": [
+        0.0,
+        2.0
+      ],
+      "is_reasoning_model": false,
+      "supported_parameters": [
+        "include_reasoning",
+        "max_tokens",
+        "reasoning",
+        "response_format",
+        "seed",
+        "structured_outputs"
+      ],
+      "cache_read_price_per_mtok": 2.0,
+      "cache_write_price_per_mtok": 50.0
+    },
+    "anthropic/claude-opus-5.6": {
+      "id": "anthropic/claude-opus-5.6",
+      "name": "Anthropic: Claude Opus 5.6",
+      "provider": "anthropic",
+      "local_id": "claude-opus-5.6",
+      "context_length": 1000000,
+      "max_output_tokens": 128000,
+      "input_price_per_mtok": 4.0,
+      "output_price_per_mtok": 20.0,
+      "supports_thinking": true,
+      "thinking_type": "budget",
+      "temperature_range": [
+        0.0,
+        1.0
+      ],
+      "is_reasoning_model": false,
+      "supported_parameters": [
+        "include_reasoning",
+        "max_completion_tokens",
+        "max_tokens",
+        "reasoning",
+        "reasoning_effort",
+        "response_format",
+        "stop",
+        "structured_outputs",
+        "tool_choice",
+        "tools",
+        "verbosity"
+      ],
+      "cache_read_price_per_mtok": 0.2,
+      "cache_write_price_per_mtok": 5.0
+    },
+    "anthropic/claude-opus-5.6:batch": {
+      "id": "anthropic/claude-opus-5.6:batch",
+      "name": "Anthropic: Claude Opus 5.6 (batch)",
+      "provider": "anthropic",
+      "local_id": "claude-opus-5.6:batch",
+      "context_length": 1000000,
+      "max_output_tokens": 128000,
+      "input_price_per_mtok": 2.0,
+      "output_price_per_mtok": 10.0,
+      "supports_thinking": true,
+      "thinking_type": "budget",
+      "temperature_range": [
+        0.0,
+        1.0
+      ],
+      "is_reasoning_model": false,
+      "supported_parameters": [
+        "include_reasoning",
+        "max_tokens",
+        "reasoning",
+        "reasoning_effort",
+        "response_format",
+        "stop",
+        "structured_outputs",
+        "tool_choice",
+        "tools",
+        "verbosity"
+      ],
+      "cache_read_price_per_mtok": 0.1,
+      "cache_write_price_per_mtok": 2.5
+    },
+    "anthropic/claude-sonnet-5.6": {
+      "id": "anthropic/claude-sonnet-5.6",
+      "name": "Anthropic: Claude Sonnet 5.6",
+      "provider": "anthropic",
+      "local_id": "claude-sonnet-5.6",
+      "context_length": 1000000,
+      "max_output_tokens": 128000,
+      "input_price_per_mtok": 2.0,
+      "output_price_per_mtok": 10.0,
+      "supports_thinking": true,
+      "thinking_type": "budget",
+      "temperature_range": [
+        0.0,
+        1.0
+      ],
+      "is_reasoning_model": false,
+      "supported_parameters": [
+        "include_reasoning",
+        "max_completion_tokens",
+        "max_tokens",
+        "reasoning",
+        "reasoning_effort",
+        "response_format",
+        "stop",
+        "structured_outputs",
+        "tool_choice",
+        "tools",
+        "verbosity"
+      ],
+      "cache_read_price_per_mtok": 0.1,
+      "cache_write_price_per_mtok": 2.5
+    },
+    "anthropic/claude-sonnet-5.6:batch": {
+      "id": "anthropic/claude-sonnet-5.6:batch",
+      "name": "Anthropic: Claude Sonnet 5.6 (batch)",
+      "provider": "anthropic",
+      "local_id": "claude-sonnet-5.6:batch",
+      "context_length": 1000000,
+      "max_output_tokens": 128000,
+      "input_price_per_mtok": 1.0,
+      "output_price_per_mtok": 5.0,
+      "supports_thinking": true,
+      "thinking_type": "budget",
+      "temperature_range": [
+        0.0,
+        1.0
+      ],
+      "is_reasoning_model": false,
+      "supported_parameters": [
+        "include_reasoning",
+        "max_tokens",
+        "reasoning",
+        "reasoning_effort",
+        "response_format",
+        "stop",
+        "structured_outputs",
+        "tool_choice",
+        "tools",
+        "verbosity"
+      ],
+      "cache_read_price_per_mtok": 0.05,
+      "cache_write_price_per_mtok": 1.25
+    },
+    "subquadratic/subq-savant-1.5": {
+      "id": "subquadratic/subq-savant-1.5",
+      "name": "Subquadratic: SubQ Savant 1.5",
+      "provider": "subquadratic",
+      "local_id": "subq-savant-1.5",
+      "context_length": 4194304,
+      "max_output_tokens": 32768,
+      "input_price_per_mtok": 0.05,
+      "output_price_per_mtok": 0.25,
+      "supports_thinking": false,
+      "thinking_type": "none",
+      "temperature_range": [
+        0.0,
+        2.0
+      ],
+      "is_reasoning_model": false,
+      "supported_parameters": [
+        "frequency_penalty",
+        "include_reasoning",
+        "max_tokens",
+        "parallel_tool_calls",
+        "presence_penalty",
+        "reasoning",
+        "reasoning_effort",
+        "response_format",
+        "seed",
+        "stop",
+        "structured_outputs",
+        "tool_choice",
+        "tools",
+        "top_p"
+      ],
+      "cache_read_price_per_mtok": 0.005,
+      "cache_write_price_per_mtok": null
+    },
     "prime-intellect/intellect-4": {
       "id": "prime-intellect/intellect-4",
       "name": "Prime Intellect: INTELLECT-4",
@@ -90,15 +278,23 @@
       "supported_parameters": [
         "frequency_penalty",
         "include_reasoning",
+        "logit_bias",
+        "logprobs",
         "max_tokens",
+        "min_p",
         "presence_penalty",
         "reasoning",
         "reasoning_effort",
+        "repetition_penalty",
         "response_format",
         "seed",
+        "stop",
         "structured_outputs",
         "temperature",
+        "tool_choice",
+        "tools",
         "top_k",
+        "top_logprobs",
         "top_p"
       ],
       "cache_read_price_per_mtok": 0.04,
@@ -358,38 +554,15 @@
       "cache_read_price_per_mtok": null,
       "cache_write_price_per_mtok": null
     },
-    "scaledown/toolcall-fast:free": {
-      "id": "scaledown/toolcall-fast:free",
-      "name": "ScaleDown: Toolcall Fast (free)",
-      "provider": "scaledown",
-      "local_id": "toolcall-fast:free",
-      "context_length": 100000,
-      "max_output_tokens": 90000,
-      "input_price_per_mtok": 0.0,
-      "output_price_per_mtok": 0.0,
-      "supports_thinking": false,
-      "thinking_type": "none",
-      "temperature_range": [
-        0.0,
-        2.0
-      ],
-      "is_reasoning_model": false,
-      "supported_parameters": [
-        "tool_choice",
-        "tools"
-      ],
-      "cache_read_price_per_mtok": null,
-      "cache_write_price_per_mtok": null
-    },
     "deepseek/deepseek-v4.1-flash-1214": {
       "id": "deepseek/deepseek-v4.1-flash-1214",
       "name": "DeepSeek: DeepSeek V4.1 Flash 1214",
       "provider": "deepseek",
       "local_id": "deepseek-v4.1-flash-1214",
       "context_length": 1048576,
-      "max_output_tokens": 943718,
-      "input_price_per_mtok": 0.034,
-      "output_price_per_mtok": 0.75,
+      "max_output_tokens": 4096,
+      "input_price_per_mtok": 0.019,
+      "output_price_per_mtok": 0.13,
       "supports_thinking": false,
       "thinking_type": "none",
       "temperature_range": [
@@ -422,7 +595,7 @@
         "top_logprobs",
         "top_p"
       ],
-      "cache_read_price_per_mtok": 0.0165,
+      "cache_read_price_per_mtok": 0.0006,
       "cache_write_price_per_mtok": null
     },
     "deepseek/deepseek-v4.1-flash-1214:batch": {
@@ -432,8 +605,8 @@
       "local_id": "deepseek-v4.1-flash-1214:batch",
       "context_length": 1048576,
       "max_output_tokens": 943718,
-      "input_price_per_mtok": 0.048,
-      "output_price_per_mtok": 0.19,
+      "input_price_per_mtok": 0.033,
+      "output_price_per_mtok": 0.127,
       "supports_thinking": false,
       "thinking_type": "none",
       "temperature_range": [
@@ -462,7 +635,7 @@
         "top_k",
         "top_p"
       ],
-      "cache_read_price_per_mtok": 0.002,
+      "cache_read_price_per_mtok": 0.001,
       "cache_write_price_per_mtok": null
     },
     "deepseek/deepseek-v4.1-flash-1214:tee": {
@@ -596,6 +769,35 @@
       ],
       "cache_read_price_per_mtok": null,
       "cache_write_price_per_mtok": null
+    },
+    "gemini/gemini-nano-banana-3:batch": {
+      "id": "google/gemini-nano-banana-3:batch",
+      "name": "Google: Nano Banana 3 (batch)",
+      "provider": "gemini",
+      "local_id": "gemini-nano-banana-3:batch",
+      "context_length": 131072,
+      "max_output_tokens": 65536,
+      "input_price_per_mtok": 0.75,
+      "output_price_per_mtok": 3.75,
+      "supports_thinking": false,
+      "thinking_type": "none",
+      "temperature_range": [
+        0.0,
+        2.0
+      ],
+      "is_reasoning_model": false,
+      "supported_parameters": [
+        "include_reasoning",
+        "reasoning",
+        "reasoning_effort",
+        "seed",
+        "temperature",
+        "tool_choice",
+        "tools",
+        "top_p"
+      ],
+      "cache_read_price_per_mtok": 0.075,
+      "cache_write_price_per_mtok": 0.0
     },
     "meta/muse-ember-1.1": {
       "id": "meta/muse-ember-1.1",
@@ -735,6 +937,7 @@
         "include_reasoning",
         "logprobs",
         "max_tokens",
+        "parallel_tool_calls",
         "presence_penalty",
         "reasoning",
         "reasoning_effort",
@@ -760,7 +963,7 @@
       "provider": "minimax",
       "local_id": "minimax-m4",
       "context_length": 1048576,
-      "max_output_tokens": 524288,
+      "max_output_tokens": 943718,
       "input_price_per_mtok": 0.8,
       "output_price_per_mtok": 3.1,
       "supports_thinking": false,
@@ -906,8 +1109,8 @@
       "local_id": "ergo-1.0",
       "context_length": 1048576,
       "max_output_tokens": 131072,
-      "input_price_per_mtok": 0.78,
-      "output_price_per_mtok": 2.34,
+      "input_price_per_mtok": 1.0,
+      "output_price_per_mtok": 3.0,
       "supports_thinking": false,
       "thinking_type": "none",
       "temperature_range": [
@@ -937,7 +1140,7 @@
         "top_logprobs",
         "top_p"
       ],
-      "cache_read_price_per_mtok": 0.0257,
+      "cache_read_price_per_mtok": 0.03,
       "cache_write_price_per_mtok": null
     },
     "amazon/ergo-1.0:batch": {
@@ -947,8 +1150,8 @@
       "local_id": "ergo-1.0:batch",
       "context_length": 1048576,
       "max_output_tokens": 131072,
-      "input_price_per_mtok": 0.5,
-      "output_price_per_mtok": 1.5,
+      "input_price_per_mtok": 0.448,
+      "output_price_per_mtok": 1.357,
       "supports_thinking": false,
       "thinking_type": "none",
       "temperature_range": [
@@ -1112,9 +1315,9 @@
       "provider": "moonshotai",
       "local_id": "kimi-pro-latest",
       "context_length": 1048576,
-      "max_output_tokens": 693000,
-      "input_price_per_mtok": 0.207,
-      "output_price_per_mtok": 8.1,
+      "max_output_tokens": 943718,
+      "input_price_per_mtok": 1.41,
+      "output_price_per_mtok": 7.087,
       "supports_thinking": false,
       "thinking_type": "none",
       "temperature_range": [
@@ -1146,7 +1349,38 @@
         "top_logprobs",
         "top_p"
       ],
-      "cache_read_price_per_mtok": 0.155,
+      "cache_read_price_per_mtok": 0.141,
+      "cache_write_price_per_mtok": null
+    },
+    "moonshotai/kimi-pro-latest:tee": {
+      "id": "~moonshotai/kimi-pro-latest:tee",
+      "name": "MoonshotAI: Kimi Pro Latest (TEE)",
+      "provider": "moonshotai",
+      "local_id": "kimi-pro-latest:tee",
+      "context_length": 1048576,
+      "max_output_tokens": 943718,
+      "input_price_per_mtok": 4.0,
+      "output_price_per_mtok": 20.0,
+      "supports_thinking": false,
+      "thinking_type": "none",
+      "temperature_range": [
+        0.0,
+        2.0
+      ],
+      "is_reasoning_model": false,
+      "supported_parameters": [
+        "include_reasoning",
+        "logprobs",
+        "max_tokens",
+        "reasoning",
+        "reasoning_effort",
+        "response_format",
+        "structured_outputs",
+        "tool_choice",
+        "tools",
+        "top_logprobs"
+      ],
+      "cache_read_price_per_mtok": 0.4,
       "cache_write_price_per_mtok": null
     },
     "stepfun/step-5": {
@@ -1155,7 +1389,7 @@
       "provider": "stepfun",
       "local_id": "step-5",
       "context_length": 1048576,
-      "max_output_tokens": 943718,
+      "max_output_tokens": 64000,
       "input_price_per_mtok": 1.0,
       "output_price_per_mtok": 2.7,
       "supports_thinking": false,
@@ -1374,8 +1608,8 @@
       "local_id": "inkling-2-mini",
       "context_length": 1048576,
       "max_output_tokens": 65536,
-      "input_price_per_mtok": 0.0248,
-      "output_price_per_mtok": 0.099,
+      "input_price_per_mtok": 0.06,
+      "output_price_per_mtok": 0.24,
       "supports_thinking": false,
       "thinking_type": "none",
       "temperature_range": [
@@ -1407,7 +1641,7 @@
         "top_logprobs",
         "top_p"
       ],
-      "cache_read_price_per_mtok": 0.0118,
+      "cache_read_price_per_mtok": 0.012,
       "cache_write_price_per_mtok": null
     },
     "thinkingmachines/inkling-2-mini:tee": {
@@ -2184,6 +2418,37 @@
       "cache_read_price_per_mtok": 0.03,
       "cache_write_price_per_mtok": null
     },
+    "thinkingmachines/inkling-2-small:tee": {
+      "id": "thinkingmachines/inkling-2-small:tee",
+      "name": "Thinking Machines: Inkling 2 Small (TEE)",
+      "provider": "thinkingmachines",
+      "local_id": "inkling-2-small:tee",
+      "context_length": 524288,
+      "max_output_tokens": 471859,
+      "input_price_per_mtok": 0.3,
+      "output_price_per_mtok": 1.0,
+      "supports_thinking": false,
+      "thinking_type": "none",
+      "temperature_range": [
+        0.0,
+        2.0
+      ],
+      "is_reasoning_model": false,
+      "supported_parameters": [
+        "include_reasoning",
+        "logprobs",
+        "max_tokens",
+        "reasoning",
+        "reasoning_effort",
+        "response_format",
+        "structured_outputs",
+        "tool_choice",
+        "tools",
+        "top_logprobs"
+      ],
+      "cache_read_price_per_mtok": 0.03,
+      "cache_write_price_per_mtok": null
+    },
     "anthropic/claude-fable-5.2": {
       "id": "anthropic/claude-fable-5.2",
       "name": "Anthropic: Claude Fable 5.2",
@@ -2253,7 +2518,7 @@
       "provider": "meta",
       "local_id": "muse-ember",
       "context_length": 1048576,
-      "max_output_tokens": 524288,
+      "max_output_tokens": 943718,
       "input_price_per_mtok": 0.1,
       "output_price_per_mtok": 0.5,
       "supports_thinking": false,
@@ -2279,7 +2544,7 @@
         "top_p"
       ],
       "cache_read_price_per_mtok": 0.004,
-      "cache_write_price_per_mtok": null
+      "cache_write_price_per_mtok": 0.125
     },
     "anthropic/claude-mythos-5.2": {
       "id": "anthropic/claude-mythos-5.2",
@@ -2768,6 +3033,48 @@
       "cache_read_price_per_mtok": 0.03,
       "cache_write_price_per_mtok": null
     },
+    "particle-ai/particle-1:free": {
+      "id": "particle-ai/particle-1:free",
+      "name": "Particle AI: Particle-1 (free)",
+      "provider": "particle-ai",
+      "local_id": "particle-1:free",
+      "context_length": 1048576,
+      "max_output_tokens": 943718,
+      "input_price_per_mtok": 0.0,
+      "output_price_per_mtok": 0.0,
+      "supports_thinking": false,
+      "thinking_type": "none",
+      "temperature_range": [
+        0.0,
+        2.0
+      ],
+      "is_reasoning_model": false,
+      "supported_parameters": [
+        "frequency_penalty",
+        "include_reasoning",
+        "logit_bias",
+        "logprobs",
+        "max_tokens",
+        "min_p",
+        "parallel_tool_calls",
+        "presence_penalty",
+        "reasoning",
+        "reasoning_effort",
+        "repetition_penalty",
+        "response_format",
+        "seed",
+        "stop",
+        "structured_outputs",
+        "temperature",
+        "tool_choice",
+        "tools",
+        "top_k",
+        "top_logprobs",
+        "top_p"
+      ],
+      "cache_read_price_per_mtok": null,
+      "cache_write_price_per_mtok": null
+    },
     "openai/gpt-6.1-terra-pro": {
       "id": "openai/gpt-6.1-terra-pro",
       "name": "OpenAI: GPT-6.1 Terra Pro",
@@ -2900,9 +3207,9 @@
       "provider": "moonshotai",
       "local_id": "kimi-k3.1-pro",
       "context_length": 1048576,
-      "max_output_tokens": 693000,
-      "input_price_per_mtok": 0.207,
-      "output_price_per_mtok": 8.1,
+      "max_output_tokens": 943718,
+      "input_price_per_mtok": 1.41,
+      "output_price_per_mtok": 7.087,
       "supports_thinking": false,
       "thinking_type": "none",
       "temperature_range": [
@@ -2934,7 +3241,7 @@
         "top_logprobs",
         "top_p"
       ],
-      "cache_read_price_per_mtok": 0.155,
+      "cache_read_price_per_mtok": 0.141,
       "cache_write_price_per_mtok": null
     },
     "moonshotai/kimi-k3.1-pro:batch": {
@@ -2975,6 +3282,37 @@
         "top_p"
       ],
       "cache_read_price_per_mtok": 0.1,
+      "cache_write_price_per_mtok": null
+    },
+    "moonshotai/kimi-k3.1-pro:tee": {
+      "id": "moonshotai/kimi-k3.1-pro:tee",
+      "name": "MoonshotAI: Kimi K3.1 Pro (TEE)",
+      "provider": "moonshotai",
+      "local_id": "kimi-k3.1-pro:tee",
+      "context_length": 1048576,
+      "max_output_tokens": 943718,
+      "input_price_per_mtok": 4.0,
+      "output_price_per_mtok": 20.0,
+      "supports_thinking": false,
+      "thinking_type": "none",
+      "temperature_range": [
+        0.0,
+        2.0
+      ],
+      "is_reasoning_model": false,
+      "supported_parameters": [
+        "include_reasoning",
+        "logprobs",
+        "max_tokens",
+        "reasoning",
+        "reasoning_effort",
+        "response_format",
+        "structured_outputs",
+        "tool_choice",
+        "tools",
+        "top_logprobs"
+      ],
+      "cache_read_price_per_mtok": 0.4,
       "cache_write_price_per_mtok": null
     },
     "minimax/minimax-m3.1-flash": {
@@ -3025,9 +3363,9 @@
       "provider": "deepseek",
       "local_id": "deepseek-v4.1-flash-1017",
       "context_length": 1048576,
-      "max_output_tokens": 943718,
-      "input_price_per_mtok": 0.1,
-      "output_price_per_mtok": 0.4,
+      "max_output_tokens": 393216,
+      "input_price_per_mtok": 0.098,
+      "output_price_per_mtok": 0.294,
       "supports_thinking": false,
       "thinking_type": "none",
       "temperature_range": [
@@ -3060,7 +3398,7 @@
         "top_logprobs",
         "top_p"
       ],
-      "cache_read_price_per_mtok": 0.002,
+      "cache_read_price_per_mtok": 0.0029,
       "cache_write_price_per_mtok": null
     },
     "deepseek/deepseek-v4.1-flash-1017:batch": {
@@ -4570,7 +4908,6 @@
         "frequency_penalty",
         "include_reasoning",
         "logit_bias",
-        "logprobs",
         "max_tokens",
         "min_p",
         "presence_penalty",
@@ -4585,7 +4922,6 @@
         "tool_choice",
         "tools",
         "top_k",
-        "top_logprobs",
         "top_p"
       ],
       "cache_read_price_per_mtok": 0.0028,
@@ -4816,8 +5152,8 @@
       "local_id": "deepseek-pro-latest",
       "context_length": 1048576,
       "max_output_tokens": 393216,
-      "input_price_per_mtok": 0.66,
-      "output_price_per_mtok": 1.98,
+      "input_price_per_mtok": 1.32,
+      "output_price_per_mtok": 3.96,
       "supports_thinking": false,
       "thinking_type": "none",
       "temperature_range": [
@@ -4848,7 +5184,7 @@
         "top_logprobs",
         "top_p"
       ],
-      "cache_read_price_per_mtok": 0.022,
+      "cache_read_price_per_mtok": 0.044,
       "cache_write_price_per_mtok": null
     },
     "deepseek/deepseek-flash-latest": {
@@ -4857,9 +5193,9 @@
       "provider": "deepseek",
       "local_id": "deepseek-flash-latest",
       "context_length": 1048576,
-      "max_output_tokens": 943718,
-      "input_price_per_mtok": 0.034,
-      "output_price_per_mtok": 0.75,
+      "max_output_tokens": 4096,
+      "input_price_per_mtok": 0.019,
+      "output_price_per_mtok": 0.13,
       "supports_thinking": false,
       "thinking_type": "none",
       "temperature_range": [
@@ -4892,7 +5228,7 @@
         "top_logprobs",
         "top_p"
       ],
-      "cache_read_price_per_mtok": 0.0165,
+      "cache_read_price_per_mtok": 0.0006,
       "cache_write_price_per_mtok": null
     },
     "deepseek/deepseek-flash-latest:tee": {
@@ -5193,8 +5529,8 @@
       "local_id": "deepseek-v4.1-flash",
       "context_length": 1048576,
       "max_output_tokens": 943718,
-      "input_price_per_mtok": 0.05,
-      "output_price_per_mtok": 0.48,
+      "input_price_per_mtok": 0.13,
+      "output_price_per_mtok": 0.59,
       "supports_thinking": false,
       "thinking_type": "none",
       "temperature_range": [
@@ -5225,7 +5561,7 @@
         "top_logprobs",
         "top_p"
       ],
-      "cache_read_price_per_mtok": 0.018,
+      "cache_read_price_per_mtok": 0.002,
       "cache_write_price_per_mtok": null
     },
     "deepseek/deepseek-v4.1-flash:batch": {
@@ -5678,8 +6014,8 @@
       "local_id": "glm-flash-latest",
       "context_length": 1048576,
       "max_output_tokens": 943718,
-      "input_price_per_mtok": 0.042,
-      "output_price_per_mtok": 0.184,
+      "input_price_per_mtok": 0.075,
+      "output_price_per_mtok": 0.25,
       "supports_thinking": false,
       "thinking_type": "none",
       "temperature_range": [
@@ -5692,6 +6028,7 @@
         "include_reasoning",
         "logit_bias",
         "logprobs",
+        "max_completion_tokens",
         "max_tokens",
         "min_p",
         "parallel_tool_calls",
@@ -5710,7 +6047,7 @@
         "top_logprobs",
         "top_p"
       ],
-      "cache_read_price_per_mtok": 0.041,
+      "cache_read_price_per_mtok": 0.015,
       "cache_write_price_per_mtok": null
     },
     "z-ai/glm-flash-latest:tee": {
@@ -5798,8 +6135,8 @@
       "local_id": "glm-5.3-flash",
       "context_length": 1048576,
       "max_output_tokens": 943718,
-      "input_price_per_mtok": 0.042,
-      "output_price_per_mtok": 0.184,
+      "input_price_per_mtok": 0.075,
+      "output_price_per_mtok": 0.25,
       "supports_thinking": false,
       "thinking_type": "none",
       "temperature_range": [
@@ -5812,6 +6149,7 @@
         "include_reasoning",
         "logit_bias",
         "logprobs",
+        "max_completion_tokens",
         "max_tokens",
         "min_p",
         "parallel_tool_calls",
@@ -5830,7 +6168,7 @@
         "top_logprobs",
         "top_p"
       ],
-      "cache_read_price_per_mtok": 0.041,
+      "cache_read_price_per_mtok": 0.015,
       "cache_write_price_per_mtok": null
     },
     "z-ai/glm-5.3-flash:batch": {
@@ -6086,6 +6424,37 @@
       "cache_read_price_per_mtok": null,
       "cache_write_price_per_mtok": null
     },
+    "z-ai/glm-latest:tee": {
+      "id": "~z-ai/glm-latest:tee",
+      "name": "Z.ai: GLM Latest (TEE)",
+      "provider": "z-ai",
+      "local_id": "glm-latest:tee",
+      "context_length": 1048576,
+      "max_output_tokens": 943718,
+      "input_price_per_mtok": 1.8,
+      "output_price_per_mtok": 5.75,
+      "supports_thinking": false,
+      "thinking_type": "none",
+      "temperature_range": [
+        0.0,
+        2.0
+      ],
+      "is_reasoning_model": false,
+      "supported_parameters": [
+        "include_reasoning",
+        "logprobs",
+        "max_tokens",
+        "reasoning",
+        "reasoning_effort",
+        "response_format",
+        "structured_outputs",
+        "tool_choice",
+        "tools",
+        "top_logprobs"
+      ],
+      "cache_read_price_per_mtok": 0.45,
+      "cache_write_price_per_mtok": null
+    },
     "tencent/hy-mt2-7b": {
       "id": "tencent/hy-mt2-7b",
       "name": "Tencent: Hy-MT2-7B",
@@ -6120,8 +6489,8 @@
       "local_id": "glm-5.3",
       "context_length": 1048576,
       "max_output_tokens": 943718,
-      "input_price_per_mtok": 0.0697,
-      "output_price_per_mtok": 1.4,
+      "input_price_per_mtok": 0.0774,
+      "output_price_per_mtok": 1.554,
       "supports_thinking": false,
       "thinking_type": "none",
       "temperature_range": [
@@ -6153,7 +6522,7 @@
         "top_logprobs",
         "top_p"
       ],
-      "cache_read_price_per_mtok": 0.0689,
+      "cache_read_price_per_mtok": 0.0765,
       "cache_write_price_per_mtok": null
     },
     "z-ai/glm-5.3:batch": {
@@ -6234,6 +6603,37 @@
         "top_p"
       ],
       "cache_read_price_per_mtok": null,
+      "cache_write_price_per_mtok": null
+    },
+    "z-ai/glm-5.3:tee": {
+      "id": "z-ai/glm-5.3:tee",
+      "name": "Z.ai: GLM 5.3 (TEE)",
+      "provider": "z-ai",
+      "local_id": "glm-5.3:tee",
+      "context_length": 1048576,
+      "max_output_tokens": 943718,
+      "input_price_per_mtok": 1.8,
+      "output_price_per_mtok": 5.75,
+      "supports_thinking": false,
+      "thinking_type": "none",
+      "temperature_range": [
+        0.0,
+        2.0
+      ],
+      "is_reasoning_model": false,
+      "supported_parameters": [
+        "include_reasoning",
+        "logprobs",
+        "max_tokens",
+        "reasoning",
+        "reasoning_effort",
+        "response_format",
+        "structured_outputs",
+        "tool_choice",
+        "tools",
+        "top_logprobs"
+      ],
+      "cache_read_price_per_mtok": 0.45,
       "cache_write_price_per_mtok": null
     },
     "qwen/qwen3.8-27b": {
@@ -6327,9 +6727,9 @@
       "provider": "qwen",
       "local_id": "qwen3.8-27b:tee",
       "context_length": 262144,
-      "max_output_tokens": 65536,
-      "input_price_per_mtok": 0.075,
-      "output_price_per_mtok": 1.56,
+      "max_output_tokens": 235929,
+      "input_price_per_mtok": 0.04,
+      "output_price_per_mtok": 1.25,
       "supports_thinking": false,
       "thinking_type": "none",
       "temperature_range": [
@@ -6342,6 +6742,7 @@
         "include_reasoning",
         "logprobs",
         "max_tokens",
+        "parallel_tool_calls",
         "presence_penalty",
         "reasoning",
         "reasoning_effort",
@@ -6358,7 +6759,7 @@
         "top_logprobs",
         "top_p"
       ],
-      "cache_read_price_per_mtok": 0.0204,
+      "cache_read_price_per_mtok": 0.0163,
       "cache_write_price_per_mtok": null
     },
     "gemini/gemini-3.7-flash": {
@@ -6504,8 +6905,8 @@
       "local_id": "deepseek-v4-pro-0813",
       "context_length": 1048576,
       "max_output_tokens": 393216,
-      "input_price_per_mtok": 0.66,
-      "output_price_per_mtok": 1.98,
+      "input_price_per_mtok": 1.32,
+      "output_price_per_mtok": 3.96,
       "supports_thinking": false,
       "thinking_type": "none",
       "temperature_range": [
@@ -6536,7 +6937,7 @@
         "top_logprobs",
         "top_p"
       ],
-      "cache_read_price_per_mtok": 0.022,
+      "cache_read_price_per_mtok": 0.044,
       "cache_write_price_per_mtok": null
     },
     "xai/grok-4.6": {
@@ -6615,9 +7016,9 @@
       "provider": "nvidia",
       "local_id": "nemotron-3.5-lightning",
       "context_length": 262144,
-      "max_output_tokens": 65536,
-      "input_price_per_mtok": 0.02,
-      "output_price_per_mtok": 0.096,
+      "max_output_tokens": 235929,
+      "input_price_per_mtok": 0.025,
+      "output_price_per_mtok": 0.1,
       "supports_thinking": false,
       "thinking_type": "none",
       "temperature_range": [
@@ -6646,7 +7047,7 @@
         "top_logprobs",
         "top_p"
       ],
-      "cache_read_price_per_mtok": 0.01,
+      "cache_read_price_per_mtok": 0.005,
       "cache_write_price_per_mtok": null
     },
     "nvidia/nemotron-3.5-lightning:free": {
@@ -7149,43 +7550,6 @@
       ],
       "cache_read_price_per_mtok": 0.25,
       "cache_write_price_per_mtok": 3.125
-    },
-    "inclusionai/ling-3.0-flash": {
-      "id": "inclusionai/ling-3.0-flash",
-      "name": "inclusionAI: Ling 3.0 Flash",
-      "provider": "inclusionai",
-      "local_id": "ling-3.0-flash",
-      "context_length": 262144,
-      "max_output_tokens": 32768,
-      "input_price_per_mtok": 0.021,
-      "output_price_per_mtok": 0.063,
-      "supports_thinking": false,
-      "thinking_type": "none",
-      "temperature_range": [
-        0.0,
-        2.0
-      ],
-      "is_reasoning_model": false,
-      "supported_parameters": [
-        "frequency_penalty",
-        "include_reasoning",
-        "logprobs",
-        "max_tokens",
-        "presence_penalty",
-        "reasoning",
-        "response_format",
-        "seed",
-        "stop",
-        "structured_outputs",
-        "temperature",
-        "tool_choice",
-        "tools",
-        "top_k",
-        "top_logprobs",
-        "top_p"
-      ],
-      "cache_read_price_per_mtok": 0.0042,
-      "cache_write_price_per_mtok": null
     },
     "gemini/gemini-3.6-flash": {
       "id": "google/gemini-3.6-flash",
@@ -7819,8 +8183,8 @@
       "local_id": "gpt-5.6-sol",
       "context_length": 1050000,
       "max_output_tokens": 128000,
-      "input_price_per_mtok": 5.0,
-      "output_price_per_mtok": 30.0,
+      "input_price_per_mtok": 5.5,
+      "output_price_per_mtok": 33.0,
       "supports_thinking": true,
       "thinking_type": "effort",
       "temperature_range": [
@@ -7841,8 +8205,8 @@
         "tools",
         "verbosity"
       ],
-      "cache_read_price_per_mtok": 0.5,
-      "cache_write_price_per_mtok": 6.25
+      "cache_read_price_per_mtok": 0.55,
+      "cache_write_price_per_mtok": 6.875
     },
     "openai/gpt-5.6-sol:batch": {
       "id": "openai/gpt-5.6-sol:batch",
@@ -8158,7 +8522,7 @@
       "provider": "gemini",
       "local_id": "gemini-3.1-flash-image",
       "context_length": 131072,
-      "max_output_tokens": 32768,
+      "max_output_tokens": 58982,
       "input_price_per_mtok": 0.5,
       "output_price_per_mtok": 3.0,
       "supports_thinking": true,
@@ -9444,6 +9808,7 @@
         "max_completion_tokens",
         "max_tokens",
         "min_p",
+        "parallel_tool_calls",
         "presence_penalty",
         "reasoning",
         "repetition_penalty",
@@ -9671,7 +10036,7 @@
       "local_id": "deepseek-v4-pro",
       "context_length": 1048576,
       "max_output_tokens": 393216,
-      "input_price_per_mtok": 0.8812,
+      "input_price_per_mtok": 0.8882,
       "output_price_per_mtok": 1.5082,
       "supports_thinking": false,
       "thinking_type": "none",
@@ -9924,9 +10289,9 @@
       "provider": "z-ai",
       "local_id": "glm-5.1",
       "context_length": 204800,
-      "max_output_tokens": 65535,
-      "input_price_per_mtok": 0.94,
-      "output_price_per_mtok": 2.95,
+      "max_output_tokens": 128000,
+      "input_price_per_mtok": 0.966,
+      "output_price_per_mtok": 3.036,
       "supports_thinking": false,
       "thinking_type": "none",
       "temperature_range": [
@@ -9953,7 +10318,7 @@
         "top_logprobs",
         "top_p"
       ],
-      "cache_read_price_per_mtok": 0.1701,
+      "cache_read_price_per_mtok": 0.1794,
       "cache_write_price_per_mtok": null
     },
     "z-ai/glm-5.1:tee": {
@@ -9963,8 +10328,8 @@
       "local_id": "glm-5.1:tee",
       "context_length": 202752,
       "max_output_tokens": 65535,
-      "input_price_per_mtok": 0.94,
-      "output_price_per_mtok": 2.95,
+      "input_price_per_mtok": 1.25,
+      "output_price_per_mtok": 4.0,
       "supports_thinking": false,
       "thinking_type": "none",
       "temperature_range": [
@@ -9991,7 +10356,7 @@
         "top_logprobs",
         "top_p"
       ],
-      "cache_read_price_per_mtok": 0.1701,
+      "cache_read_price_per_mtok": 0.2,
       "cache_write_price_per_mtok": null
     },
     "gemini/gemma-4-26b-a4b-it": {
@@ -10001,8 +10366,8 @@
       "local_id": "gemma-4-26b-a4b-it",
       "context_length": 262144,
       "max_output_tokens": 235929,
-      "input_price_per_mtok": 0.0562,
-      "output_price_per_mtok": 0.1688,
+      "input_price_per_mtok": 0.075,
+      "output_price_per_mtok": 0.225,
       "supports_thinking": false,
       "thinking_type": "none",
       "temperature_range": [
@@ -10033,7 +10398,7 @@
         "top_logprobs",
         "top_p"
       ],
-      "cache_read_price_per_mtok": 0.0281,
+      "cache_read_price_per_mtok": 0.0375,
       "cache_write_price_per_mtok": null
     },
     "gemini/gemma-4-26b-a4b-it:free": {
@@ -10087,6 +10452,7 @@
         "include_reasoning",
         "logprobs",
         "max_tokens",
+        "parallel_tool_calls",
         "presence_penalty",
         "reasoning",
         "repetition_penalty",
@@ -10128,6 +10494,7 @@
         "max_completion_tokens",
         "max_tokens",
         "min_p",
+        "parallel_tool_calls",
         "presence_penalty",
         "reasoning",
         "repetition_penalty",
@@ -10196,6 +10563,7 @@
         "include_reasoning",
         "logprobs",
         "max_tokens",
+        "parallel_tool_calls",
         "presence_penalty",
         "reasoning",
         "repetition_penalty",
@@ -10737,8 +11105,8 @@
       "local_id": "qwen3.5-9b",
       "context_length": 262144,
       "max_output_tokens": 40960,
-      "input_price_per_mtok": 0.042,
-      "output_price_per_mtok": 0.061,
+      "input_price_per_mtok": 0.085,
+      "output_price_per_mtok": 0.125,
       "supports_thinking": false,
       "thinking_type": "none",
       "temperature_range": [
@@ -10768,7 +11136,7 @@
         "top_logprobs",
         "top_p"
       ],
-      "cache_read_price_per_mtok": 0.037,
+      "cache_read_price_per_mtok": 0.0765,
       "cache_write_price_per_mtok": null
     },
     "openai/gpt-5.4-pro": {
@@ -10998,9 +11366,9 @@
       "provider": "qwen",
       "local_id": "qwen3.5-35b-a3b",
       "context_length": 262144,
-      "max_output_tokens": 131072,
-      "input_price_per_mtok": 0.065,
-      "output_price_per_mtok": 0.75,
+      "max_output_tokens": 235929,
+      "input_price_per_mtok": 0.15,
+      "output_price_per_mtok": 1.0,
       "supports_thinking": false,
       "thinking_type": "none",
       "temperature_range": [
@@ -11029,7 +11397,7 @@
         "top_logprobs",
         "top_p"
       ],
-      "cache_read_price_per_mtok": 0.0325,
+      "cache_read_price_per_mtok": 0.05,
       "cache_write_price_per_mtok": null
     },
     "qwen/qwen3.5-27b": {
@@ -11668,8 +12036,8 @@
       "local_id": "kimi-k2.5",
       "context_length": 262144,
       "max_output_tokens": 235929,
-      "input_price_per_mtok": 0.5,
-      "output_price_per_mtok": 2.5,
+      "input_price_per_mtok": 0.6,
+      "output_price_per_mtok": 3.0,
       "supports_thinking": false,
       "thinking_type": "none",
       "temperature_range": [
@@ -11693,7 +12061,7 @@
         "top_k",
         "top_p"
       ],
-      "cache_read_price_per_mtok": 0.15,
+      "cache_read_price_per_mtok": 0.1,
       "cache_write_price_per_mtok": null
     },
     "writer/palmyra-x5": {
@@ -11965,43 +12333,6 @@
         "top_p"
       ],
       "cache_read_price_per_mtok": null,
-      "cache_write_price_per_mtok": null
-    },
-    "nvidia/nemotron-3-nano-30b-a3b": {
-      "id": "nvidia/nemotron-3-nano-30b-a3b",
-      "name": "NVIDIA: Nemotron 3 Nano 30B A3B",
-      "provider": "nvidia",
-      "local_id": "nemotron-3-nano-30b-a3b",
-      "context_length": 262144,
-      "max_output_tokens": 235929,
-      "input_price_per_mtok": 0.06,
-      "output_price_per_mtok": 0.24,
-      "supports_thinking": false,
-      "thinking_type": "none",
-      "temperature_range": [
-        0.0,
-        2.0
-      ],
-      "is_reasoning_model": false,
-      "supported_parameters": [
-        "frequency_penalty",
-        "include_reasoning",
-        "logit_bias",
-        "max_tokens",
-        "presence_penalty",
-        "reasoning",
-        "repetition_penalty",
-        "response_format",
-        "seed",
-        "stop",
-        "structured_outputs",
-        "temperature",
-        "tool_choice",
-        "tools",
-        "top_k",
-        "top_p"
-      ],
-      "cache_read_price_per_mtok": 0.012,
       "cache_write_price_per_mtok": null
     },
     "openai/gpt-5.2-chat": {
@@ -13259,8 +13590,8 @@
       "provider": "qwen",
       "local_id": "qwen3-next-80b-a3b-instruct",
       "context_length": 262144,
-      "max_output_tokens": 235929,
-      "input_price_per_mtok": 0.1,
+      "max_output_tokens": 16384,
+      "input_price_per_mtok": 0.09,
       "output_price_per_mtok": 1.1,
       "supports_thinking": false,
       "thinking_type": "none",
@@ -13288,44 +13619,7 @@
         "top_logprobs",
         "top_p"
       ],
-      "cache_read_price_per_mtok": 0.07,
-      "cache_write_price_per_mtok": null
-    },
-    "nousresearch/hermes-4-405b": {
-      "id": "nousresearch/hermes-4-405b",
-      "name": "Nous: Hermes 4 405B",
-      "provider": "nousresearch",
-      "local_id": "hermes-4-405b",
-      "context_length": 131072,
-      "max_output_tokens": 117964,
-      "input_price_per_mtok": 1.0,
-      "output_price_per_mtok": 3.0,
-      "supports_thinking": false,
-      "thinking_type": "none",
-      "temperature_range": [
-        0.0,
-        2.0
-      ],
-      "is_reasoning_model": false,
-      "supported_parameters": [
-        "frequency_penalty",
-        "include_reasoning",
-        "logit_bias",
-        "logprobs",
-        "max_tokens",
-        "presence_penalty",
-        "reasoning",
-        "repetition_penalty",
-        "response_format",
-        "seed",
-        "stop",
-        "structured_outputs",
-        "temperature",
-        "top_k",
-        "top_logprobs",
-        "top_p"
-      ],
-      "cache_read_price_per_mtok": 0.2,
+      "cache_read_price_per_mtok": null,
       "cache_write_price_per_mtok": null
     },
     "deepseek/deepseek-chat-v3.1": {
@@ -13466,8 +13760,8 @@
       "local_id": "gpt-oss-120b",
       "context_length": 131072,
       "max_output_tokens": 117964,
-      "input_price_per_mtok": 0.037,
-      "output_price_per_mtok": 0.17,
+      "input_price_per_mtok": 0.09,
+      "output_price_per_mtok": 0.36,
       "supports_thinking": true,
       "thinking_type": "effort",
       "temperature_range": [
@@ -13498,7 +13792,7 @@
         "top_logprobs",
         "top_p"
       ],
-      "cache_read_price_per_mtok": 0.0185,
+      "cache_read_price_per_mtok": null,
       "cache_write_price_per_mtok": null
     },
     "openai/gpt-oss-120b:batch": {
@@ -13950,9 +14244,9 @@
       "provider": "qwen",
       "local_id": "qwen3-235b-a22b-2507",
       "context_length": 262144,
-      "max_output_tokens": 16384,
-      "input_price_per_mtok": 0.09,
-      "output_price_per_mtok": 0.55,
+      "max_output_tokens": 235929,
+      "input_price_per_mtok": 0.14,
+      "output_price_per_mtok": 0.8,
       "supports_thinking": false,
       "thinking_type": "none",
       "temperature_range": [
@@ -13979,7 +14273,7 @@
         "top_logprobs",
         "top_p"
       ],
-      "cache_read_price_per_mtok": null,
+      "cache_read_price_per_mtok": 0.05,
       "cache_write_price_per_mtok": null
     },
     "cognitivecomputations/dolphin-mistral-24b-venice-edition": {
@@ -13989,8 +14283,8 @@
       "local_id": "dolphin-mistral-24b-venice-edition",
       "context_length": 128000,
       "max_output_tokens": 8192,
-      "input_price_per_mtok": 0.2,
-      "output_price_per_mtok": 0.9,
+      "input_price_per_mtok": 0.1,
+      "output_price_per_mtok": 0.45,
       "supports_thinking": false,
       "thinking_type": "none",
       "temperature_range": [
@@ -14690,9 +14984,9 @@
       "provider": "gemini",
       "local_id": "gemma-3-4b-it",
       "context_length": 131072,
-      "max_output_tokens": 16384,
-      "input_price_per_mtok": 0.05,
-      "output_price_per_mtok": 0.1,
+      "max_output_tokens": 117964,
+      "input_price_per_mtok": 0.04,
+      "output_price_per_mtok": 0.05,
       "supports_thinking": false,
       "thinking_type": "none",
       "temperature_range": [
@@ -14717,7 +15011,7 @@
         "top_logprobs",
         "top_p"
       ],
-      "cache_read_price_per_mtok": null,
+      "cache_read_price_per_mtok": 0.02,
       "cache_write_price_per_mtok": null
     },
     "gemini/gemma-3-12b-it": {
@@ -16351,6 +16645,7 @@
       "supported_parameters": [
         "frequency_penalty",
         "include_reasoning",
+        "logit_bias",
         "logprobs",
         "max_completion_tokens",
         "max_tokens",
