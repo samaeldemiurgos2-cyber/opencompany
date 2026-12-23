@@ -13,7 +13,7 @@
     "build": "electron-vite build",
     "preview": "electron-vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "audit:deps": "bun audit --ignore GHSA-g3hv-75wg-m249 --ignore GHSA-c859-jr93-m5j4 --ignore GHSA-c6wh-w8c3-cv3g",
+    "audit:deps": "bun audit --ignore GHSA-g3hv-75wg-m249 --ignore GHSA-c859-jr93-m5j4 --ignore GHSA-rwwr-mcmf-whxp",
     "fetch-runtimes": "bun run scripts/fetch-runtimes.ts",
     "stage": "bun run scripts/stage.ts",
     "gen-icons": "bun run scripts/gen-icons.ts",

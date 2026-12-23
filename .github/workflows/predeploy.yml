@@ -114,12 +114,15 @@ jobs:
         # server/uv.lock is what the desktop build installs with --frozen;
         # a stale lock would ship a different dependency tree than CI tested.
         run: uv lock --check
+      # One advisory is ignored: Pillow's GHSA-rr9w-vmjp-9cg9 has no fixed
+      # release until 13.1.0. docs-internal/ci_cd.md says why, and when the
+      # ignore goes.
       - name: Audit Python dependencies
         if: runner.os == 'Linux' && matrix.shard == 'rest'
         working-directory: server
         run: |
           uv export --locked --all-extras --no-hashes --no-emit-project --output-file "${RUNNER_TEMP}/opencompany-audit.txt" > /dev/null
-          uvx --from pip-audit==2.10.1 pip-audit --strict --disable-pip --no-deps -r "${RUNNER_TEMP}/opencompany-audit.txt"
+          uvx --from pip-audit==2.10.1 pip-audit --strict --disable-pip --no-deps --ignore-vuln GHSA-rr9w-vmjp-9cg9 -r "${RUNNER_TEMP}/opencompany-audit.txt"
       - name: Pinned Temporal CLI
         working-directory: server
         shell: bash

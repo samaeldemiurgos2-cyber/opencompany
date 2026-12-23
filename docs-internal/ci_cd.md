@@ -463,6 +463,16 @@ On Windows, use a file under `$env:TEMP` in both commands. Advisory lookup
 requires network access; Python markers select the current platform, so the
 Ubuntu CI audit also covers Linux-only dependencies.
 
+The step ignores one advisory, with `--ignore-vuln`: Pillow's
+[GHSA-rr9w-vmjp-9cg9](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9)
+(since 2026-12-23), where ImageMath's integer division and modulo crash the
+process on `INT32_MIN` by `-1`. No release fixes it: 13.0.0 is the newest,
+and the fix is in Pillow's main branch for 13.1.0, due 2027-01-02. Neither
+OpenCompany nor any package it installs calls `ImageMath`. When 13.1.0 is
+out, raise the `pillow` floor in `server/pyproject.toml`, relock, and remove
+the flag from `predeploy.yml`. Until then the local command above needs the
+same flag to give CI's result.
+
 The seven entries (`bun /`, `bun /desktop`, `pip /server`, `uv /server`,
 `pip /gateway`, `uv /gateway`, `github-actions /`) declare the intended updaters; they do not guarantee
 the ecosystem chosen for alert-triggered jobs. The
@@ -509,7 +519,7 @@ root, in `desktop/` and in `server/pi/` (`bun audit` reads the lockfile).
 lockfile until it got its own step on 2026-11-09; its production tree ships
 inlined in the Pi host bundle. The root and `server/pi/` scripts are a plain
 `bun audit`: any advisory fails them. The `desktop/` script fails on any
-advisory but the three below, which are fixed only in a major that Electron
+advisory but the three below, each fixed only in a major that Electron
 Builder's packages cannot take:
 
 - **minimatch**:
@@ -523,13 +533,15 @@ Builder's packages cannot take:
   `@electron/universal` uses it only for universal macOS builds, which this
   app does not make. The first advisory needs an attacker-supplied pattern;
   the second needs a caller of `escape()`, and neither package calls it.
-- **glob**, since 2026-12-07:
-  [GHSA-c6wh-w8c3-cv3g](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g),
-  an absolute `ignore` pattern that is skipped when the root or working
-  directory path contains braces. `@electron/asar` lists the files it packs
-  with glob's old callback API, which the fixed major removed, from patterns
-  that come from the build. The other holder, `rimraf`, comes in only through
-  the Squirrel.Windows target, which this app does not build.
+- **plist**, since 2026-12-23:
+  [GHSA-rwwr-mcmf-whxp](https://github.com/advisories/GHSA-rwwr-mcmf-whxp),
+  unbounded recursion in the binary property-list parser. The installed 3.1.0
+  has no binary parser. It arrived in plist 5.0.0, so the advisory's range
+  (below 5.0.1) also covers releases without the code. `app-builder-lib` pins
+  plist 3.1.0, in its newest alpha too, and `@electron/universal` asks for
+  3.x. plist 4 and later are ES modules, and the callers are macOS packaging
+  and signing code that Desktop CI does not run, so forcing the fixed major
+  would first be tested by a release's macOS build.
 
 `tar` is not ignored. `app-builder-lib` asks for tar's old major, but its
 only two tar calls, `create({ file, ... }, paths)` for `tar.*` targets and
@@ -558,10 +570,14 @@ installer was built with it. Drop the 7.x override once both packages accept
 a fixed release.
 
 Drop an `--ignore` from the desktop script once the packages that hold the
-old major accept the fixed one. `bun why minimatch` and `bun why glob` in
+old major accept the fixed one. `bun why minimatch` and `bun why plist` in
 `desktop/` name them; check the newest releases of each, and of what requires
 them in turn. The ignores name advisories, not packages, so a new advisory
-against either still fails the audit until someone has looked at it.
+against either still fails the audit until someone has looked at it. An
+ignore also goes when its advisory stops applying: the one for glob's
+[GHSA-c6wh-w8c3-cv3g](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g)
+(2026-12-07) was dropped on 2026-12-23, after the advisory was narrowed to
+glob 14 and no longer covered this tree's glob 7.
 
 Before an id is added to that list, check whether a fix can be installed:
 `bun why <package>` names the packages that hold the old version,
@@ -594,6 +610,29 @@ itself records an exact version for the dependent, although the dependent's
 own `package.json` accepts the fixed one. The root lockfile does for `semver`
 under `@babel/core` and `make-dir`. An `overrides` entry for the advisory's
 range moves it.
+
+`parse5` moved a major in the root tree for
+[GHSA-wp8c-jm64-5g84](https://github.com/advisories/GHSA-wp8c-jm64-5g84) (two
+low surrogates in a row crash the parser), which is fixed only in 8.1.1, an
+ES module with no CommonJS build. The `parse5` override moves all three of
+its holders:
+
+- **`jsdom`**, the client's test environment, asks for parse5 7 and is
+  CommonJS, so it loads parse5 8 through Node's `require` of an ES module,
+  which every Node that Vite 7 supports does without a flag. jsdom stays at
+  25. Its 27 line, the first built on parse5 8, calls the same four parse5
+  functions from parser code that did not change, so 25 runs on parse5 8 as
+  well. It also reports a `<span>` as `display: inline`, and the test library
+  then drops a space that sits inside a visually hidden label: five tests
+  fail there on names such as `Browser(busy)`.
+- **`hast-util-raw`** and **`hast-util-from-html`** have releases built on
+  parse5 8, and their overrides move them there. Those two are not security
+  floors. The client gets both only through `@lobehub/icons` (`rehype-raw`
+  and `rehype-katex` under `@lobehub/ui`), and parse5 is not in the built
+  client.
+
+Drop the three overrides together once no package in the tree asks for
+parse5 7.
 
 The desktop chain Electron Builder → app-builder-lib → @electron/get
 → got → cacheable-request uses `http-cache-semantics`. To address
