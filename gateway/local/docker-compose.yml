@@ -56,7 +56,7 @@ services:
       LITELLM_SALT_KEY: sk-local-salt-key
       LITELLM_MODE: PRODUCTION
       STORE_MODEL_IN_DB: "False"
-      LITELLM_MODEL_COST_MAP_URL: https://raw.githubusercontent.com/BerriAI/litellm/343ab6a568a4d18fea10dcbc9dceedcc00d31f91/model_prices_and_context_window.json
+      LITELLM_MODEL_COST_MAP_URL: https://raw.githubusercontent.com/BerriAI/litellm/109cb6974e6a37c969228e2d61073e5e5810c02e/model_prices_and_context_window.json
     volumes:
       - ./config.local.yaml:/app/config.yaml:ro
     ports:

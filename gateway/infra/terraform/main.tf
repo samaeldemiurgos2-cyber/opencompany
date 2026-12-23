@@ -20,7 +20,7 @@ locals {
     # Prices come from this reviewed copy of LiteLLM's price list. Without it
     # the gateway downloads upstream main on every start (prices change
     # unannounced), and its bundled list predates the current models.
-    LITELLM_MODEL_COST_MAP_URL = "https://raw.githubusercontent.com/BerriAI/litellm/343ab6a568a4d18fea10dcbc9dceedcc00d31f91/model_prices_and_context_window.json"
+    LITELLM_MODEL_COST_MAP_URL = "https://raw.githubusercontent.com/BerriAI/litellm/109cb6974e6a37c969228e2d61073e5e5810c02e/model_prices_and_context_window.json"
   }
 
   # Creates the two SpendLogs indexes that LiteLLM stopped creating in
